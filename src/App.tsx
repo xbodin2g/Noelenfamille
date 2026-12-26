@@ -205,6 +205,7 @@ export default function App() {
 
     const isStandaloneApp =
       window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
       (window.navigator as unknown as {standalone?: boolean}).standalone === true;
     const isIOSDevice = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
@@ -756,6 +757,9 @@ export default function App() {
     if (audio) {
       audio.muted = false;
     }
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
     setStarted(true);
     setEnded(false);
     showHud();
@@ -778,6 +782,7 @@ export default function App() {
 
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
       (window.navigator as unknown as {standalone?: boolean}).standalone === true;
 
     if (isStandalone) {
