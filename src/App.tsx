@@ -1126,7 +1126,17 @@ export default function App() {
                 <p className="text-xs text-[#f8dfa0] leading-relaxed">{importNotice}</p>
               )}
 
-              <PWAInstallButton variant="subtle" />
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSettingsSheetOpen(true)}
+                  className="min-h-[44px] px-4 rounded-xl bg-white/10 border border-white/16 text-white text-sm font-medium hover:bg-white/18 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                  Réglages
+                </button>
+                <PWAInstallButton variant="subtle" />
+              </div>
             </div>
           </div>
         </div>
