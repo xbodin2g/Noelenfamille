@@ -661,7 +661,7 @@ export default function App() {
         viewRef.current.y += dy;
         applyView(false);
         g.moved = true;
-      } else if (Math.abs(e.clientX - g.startX) > 10 || Math.abs(e.clientY - g.startY) > 10) {
+      } else if (Math.abs(e.clientX - g.startX) > 20 || Math.abs(e.clientY - g.startY) > 20) {
         g.moved = true;
       }
     }

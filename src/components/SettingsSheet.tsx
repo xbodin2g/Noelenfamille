@@ -1,5 +1,5 @@
 import React, {useRef, useState} from 'react';
-import {Archive, ChevronDown, ChevronUp, Download, FolderOpen, Scissors, Trash2, X} from 'lucide-react';
+import {Archive, ChevronDown, ChevronUp, Download, FolderOpen, RefreshCw, Scissors, Trash2, X} from 'lucide-react';
 import type {PlayerSettings, TextMode, TextSizeKey} from '../types/book';
 import {
   downloadBlob,
@@ -59,6 +59,35 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const splitZipInputRef = useRef<HTMLInputElement | null>(null);
   const [showSplitter, setShowSplitter] = useState(false);
   const [splitResult, setSplitResult] = useState<SplitZipResult | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<string | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+
+  const handleForceUpdate = async () => {
+    if (!navigator.onLine) {
+      setUpdateStatus('Connectez-vous à Internet pour rechercher une mise à jour.');
+      return;
+    }
+    setIsCheckingUpdate(true);
+    setUpdateStatus('Vérification en cours…');
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)));
+      }
+      setUpdateStatus('Rechargement de la dernière version…');
+      window.setTimeout(() => {
+        window.location.reload();
+      }, 250);
+    } catch {
+      setUpdateStatus('Impossible de vérifier maintenant. Fermez puis rouvrez l’application.');
+      setIsCheckingUpdate(false);
+    }
+  };
 
   if (!open) return null;
 
@@ -357,9 +386,23 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             <h3 className="text-xs font-semibold text-white/55 tracking-wide">
               Application mobile
             </h3>
-            <PWAInstallButton />
+            <div className="flex flex-wrap gap-2">
+              <PWAInstallButton />
+              <button
+                type="button"
+                disabled={isCheckingUpdate}
+                onClick={handleForceUpdate}
+                className="min-h-[44px] px-4 rounded-xl bg-white/10 border border-white/16 text-white text-sm font-medium hover:bg-white/18 disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <RefreshCw className={`w-4 h-4 shrink-0 ${isCheckingUpdate ? 'animate-spin' : ''}`} />
+                Mettre à jour
+              </button>
+            </div>
+            {updateStatus && (
+              <p className="text-xs text-[#f8dfa0] leading-relaxed">{updateStatus}</p>
+            )}
             <p className="text-xs text-white/55 leading-relaxed">
-              Sur Android Chrome, vous pouvez aussi ouvrir le menu (⋮) puis choisir « Ajouter à l’écran d’accueil » ou « Installer l’application ».
+              Mettre à jour recharge uniquement le lecteur (vos illustrations et musiques locales sont conservées).
             </p>
           </section>
         </div>
