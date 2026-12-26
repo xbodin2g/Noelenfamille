@@ -107,6 +107,7 @@ export default function App() {
   const lastTapRef = useRef(0);
   const assetUrlsRef = useRef<Map<string, string>>(new Map());
   const autoCheckDoneRef = useRef(false);
+  const skipAutoAdvanceOnceRef = useRef(false);
 
   // State
   const [settings, setSettings] = useState<PlayerSettings>(() => loadSettings());
@@ -202,9 +203,33 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
+    const isStandaloneApp =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as {standalone?: boolean}).standalone === true;
+    const isIOSDevice = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+    const openBookDirectlyIfInstalled = () => {
+      if (!isStandaloneApp) return;
+      if (isIOSDevice) {
+        // iOS Safari strictly requires a user gesture before audio playback:
+        // open directly on the full-bleed cover with the Play button ready.
+        skipAutoAdvanceOnceRef.current = true;
+      }
+      setStarted(true);
+      setEnded(false);
+      setHudVisible(true);
+    };
+
     const bootMedia = async () => {
       const count = await refreshStoredMedia();
-      if (cancelled || autoCheckDoneRef.current || count > 0) return;
+      if (cancelled) return;
+
+      if (count > 0) {
+        openBookDirectlyIfInstalled();
+        return;
+      }
+
+      if (autoCheckDoneRef.current) return;
       autoCheckDoneRef.current = true;
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) return;
@@ -228,6 +253,7 @@ export default function App() {
           setImportNotice(
             `${summary.importedImages} illustrations et ${summary.importedAudio} pistes installées hors ligne.`
           );
+          openBookDirectlyIfInstalled();
         }
       } catch {
         // Keep manual import button available if automatic download fails
@@ -420,6 +446,12 @@ export default function App() {
 
     clearTimers();
     const audio = audioRef.current;
+
+    if (skipAutoAdvanceOnceRef.current) {
+      skipAutoAdvanceOnceRef.current = false;
+      setIsPlaying(false);
+      return;
+    }
 
     if (currentAudioUrl && audio) {
       audio.src = currentAudioUrl;
