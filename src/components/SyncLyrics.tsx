@@ -8,7 +8,6 @@ interface SyncLyricsProps {
   mode: TextMode;
   textSize: TextSizeKey;
   started: boolean;
-  onSeekToCue: (startTime: number) => void;
 }
 
 export const SyncLyrics: React.FC<SyncLyricsProps> = ({
@@ -18,7 +17,6 @@ export const SyncLyrics: React.FC<SyncLyricsProps> = ({
   mode,
   textSize,
   started,
-  onSeekToCue,
 }) => {
   const scrollOverlayRef = useRef<HTMLDivElement | null>(null);
   const scrollContentRef = useRef<HTMLDivElement | null>(null);
@@ -66,8 +64,8 @@ export const SyncLyrics: React.FC<SyncLyricsProps> = ({
     return (
       <div
         ref={scrollOverlayRef}
-        className={`lyrics-scope absolute inset-0 z-[28] overflow-hidden transition-opacity duration-200 ${
-          visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        className={`lyrics-scope pointer-events-none absolute inset-0 z-[28] overflow-hidden transition-opacity duration-200 ${
+          visible ? 'opacity-100' : 'opacity-0'
         }`}
         data-text-size={textSize}
       >
@@ -81,24 +79,19 @@ export const SyncLyrics: React.FC<SyncLyricsProps> = ({
           {sortedCues.map((cue, idx) => {
             const isActive = idx === activeIndex;
             return (
-              <button
+              <div
                 key={`${cue.start}-${idx}`}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSeekToCue(cue.start);
-                }}
                 style={{
                   fontSize: isActive ? 'var(--sync-scroll-active)' : 'var(--sync-scroll-inactive)',
                 }}
-                className={`block w-[min(92vw,860px)] mx-auto mb-2.5 px-4 py-2 rounded-2xl text-center leading-snug whitespace-pre-line transition-[color,background-color,font-size] duration-200 cursor-pointer border-0 ${
+                className={`w-[min(92vw,860px)] mx-auto mb-2.5 px-4 py-2 rounded-2xl text-center leading-snug whitespace-pre-line transition-[color,background-color,font-size] duration-200 ${
                   isActive
                     ? 'text-white font-bold bg-black/45 shadow-[0_2px_18px_rgba(0,0,0,0.45)]'
-                    : 'text-white/55 font-normal bg-transparent hover:text-white/80'
+                    : 'text-white/55 font-normal bg-transparent'
                 }`}
               >
                 {cue.text}
-              </button>
+              </div>
             );
           })}
         </div>

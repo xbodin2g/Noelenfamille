@@ -132,6 +132,7 @@ export default function App() {
   const [importProgress, setImportProgress] = useState(0);
   const [importLabel, setImportLabel] = useState('');
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [exitNotice, setExitNotice] = useState<string | null>(null);
 
   const currentPage = BOOK_DATA.pages[pageIndex];
   const currentImgKey = getAssetBasename(currentPage?.image);
@@ -728,7 +729,7 @@ export default function App() {
     showHud();
   };
 
-  const handleExitToCover = () => {
+  const handleExitApp = () => {
     clearTimers();
     const audio = audioRef.current;
     if (audio) {
@@ -736,13 +737,42 @@ export default function App() {
       audio.currentTime = 0;
     }
     setIsPlaying(false);
-    setStarted(false);
-    setEnded(false);
-    setPageIndex(0);
-    setCurrentTime(0);
-    resetZoom();
     setChapterSheetOpen(false);
     setSettingsSheetOpen(false);
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as {standalone?: boolean}).standalone === true;
+
+    if (isStandalone) {
+      try {
+        window.close();
+      } catch {
+        // Ignored when OS blocks programmatic closing
+      }
+      window.setTimeout(() => {
+        setExitNotice(
+          'Lecture arrêtée. Utilisez le geste retour ou le bouton Accueil pour fermer l’application.'
+        );
+        window.setTimeout(() => setExitNotice(null), 4000);
+      }, 180);
+      return;
+    }
+
+    // In a regular browser tab, try closing; otherwise pause cleanly on the current page
+    try {
+      window.close();
+    } catch {
+      // Ignored in regular tabs
+    }
+    window.setTimeout(() => {
+      setExitNotice('Lecture arrêtée. Vous pouvez fermer cet onglet.');
+      window.setTimeout(() => setExitNotice(null), 3500);
+    }, 180);
   };
 
   const handleRestart = () => {
@@ -880,7 +910,7 @@ export default function App() {
         imageRef={pageImageRef}
       />
 
-      {/* Synchronized lyrics (subtitle or interactive karaoke scroll) */}
+      {/* Synchronized lyrics (subtitle or scrolling karaoke overlay, tap-through for HUD) */}
       <SyncLyrics
         cues={currentPage?.textCues || []}
         currentTime={currentTime}
@@ -888,7 +918,6 @@ export default function App() {
         mode={settings.textMode}
         textSize={settings.textSize}
         started={started && !ended}
-        onSeekToCue={handleSeek}
       />
 
       {/* Top HUD */}
@@ -900,8 +929,9 @@ export default function App() {
         >
           <button
             type="button"
-            onClick={handleExitToCover}
-            aria-label="Retour à l’accueil"
+            onClick={handleExitApp}
+            aria-label="Quitter l’application"
+            title="Quitter l’application"
             className="min-h-[44px] min-w-[44px] rounded-xl bg-white/12 border border-white/16 backdrop-blur-md flex items-center justify-center hover:bg-white/20 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
@@ -1181,6 +1211,13 @@ export default function App() {
         <div className="fixed top-[max(14px,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[80] px-3.5 py-1.5 rounded-xl bg-[#1c2338]/92 border border-[#f4c96b]/35 text-[#f8dfa0] text-xs font-medium inline-flex items-center gap-1.5 shadow-lg pointer-events-none">
           <WifiOff className="w-3.5 h-3.5" />
           Mode hors ligne actif
+        </div>
+      )}
+
+      {/* Brief exit notice when OS blocks window.close() */}
+      {exitNotice && (
+        <div className="fixed top-[max(68px,calc(env(safe-area-inset-top)+56px))] left-1/2 -translate-x-1/2 z-[85] max-w-[min(92vw,420px)] px-4 py-2.5 rounded-xl bg-[#13192b]/95 border border-white/16 text-white/90 text-xs text-center leading-relaxed shadow-xl pointer-events-none">
+          {exitNotice}
         </div>
       )}
 
