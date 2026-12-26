@@ -513,7 +513,7 @@ export default function App() {
         album: BOOK_DATA.title,
         artwork: currentImgUrl
           ? [{src: currentImgUrl, sizes: '512x512', type: 'image/webp'}]
-          : [{src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png'}],
+          : [{src: './pwa-512x512.png', sizes: '512x512', type: 'image/png'}],
       });
       session.setActionHandler('play', () => {
         if (!isPlaying) togglePlayPause();
