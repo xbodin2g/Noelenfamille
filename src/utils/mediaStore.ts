@@ -111,12 +111,12 @@ export async function clearStoredMedia(): Promise<void> {
   });
 }
 
-export async function importMediaFromZip(
-  zipFile: File,
+async function extractAndStoreZip(
+  source: File | Blob | ArrayBuffer,
   onProgress?: (percent: number, label: string) => void
 ): Promise<MediaImportSummary> {
-  onProgress?.(5, 'Ouverture du pack médias…');
-  const zip = await JSZip.loadAsync(zipFile);
+  onProgress?.(40, 'Ouverture du pack médias…');
+  const zip = await JSZip.loadAsync(source);
 
   const entries: Array<{path: string; key: string; obj: JSZip.JSZipObject}> = [];
   zip.forEach((relativePath, zipEntry) => {
@@ -138,8 +138,8 @@ export async function importMediaFromZip(
 
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
-    const pct = 10 + Math.round(((i + 1) / entries.length) * 75);
-    onProgress?.(pct, `Importation de ${entry.key} (${i + 1}/${entries.length})…`);
+    const pct = 45 + Math.round(((i + 1) / entries.length) * 45);
+    onProgress?.(pct, `Extraction de ${entry.key} (${i + 1}/${entries.length})…`);
 
     const arrayBuf = await entry.obj.async('arraybuffer');
     const mimeType = guessMimeFromFilename(entry.key);
@@ -157,9 +157,9 @@ export async function importMediaFromZip(
     if (isAudioFile(entry.key)) importedAudio += 1;
   }
 
-  onProgress?.(92, 'Enregistrement hors ligne sur votre appareil…');
+  onProgress?.(94, 'Enregistrement hors ligne sur votre appareil…');
   await saveAssetsBatch(records);
-  onProgress?.(100, 'Importation terminée.');
+  onProgress?.(100, 'Installation terminée.');
 
   return {
     importedImages,
@@ -167,6 +167,244 @@ export async function importMediaFromZip(
     totalImported: records.length,
     skipped: 0,
   };
+}
+
+export async function importMediaFromZip(
+  zipFile: File,
+  onProgress?: (percent: number, label: string) => void
+): Promise<MediaImportSummary> {
+  onProgress?.(5, 'Lecture du pack médias…');
+  return extractAndStoreZip(zipFile, onProgress);
+}
+
+export interface SplitPartInfo {
+  filename: string;
+  sizeBytes: number;
+  blob: Blob;
+}
+
+export interface SplitZipResult {
+  parts: SplitPartInfo[];
+  manifestJson: string;
+  totalBytes: number;
+}
+
+interface PartsManifest {
+  parts: string[];
+  totalBytes?: number;
+}
+
+async function headExistsNonHtml(url: string): Promise<{ok: boolean; contentLength: number}> {
+  try {
+    const res = await fetch(url, {method: 'HEAD', cache: 'no-store'});
+    if (!res.ok) return {ok: false, contentLength: 0};
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) return {ok: false, contentLength: 0};
+    return {ok: true, contentLength: Number(res.headers.get('content-length') || 0)};
+  } catch {
+    return {ok: false, contentLength: 0};
+  }
+}
+
+async function streamFetchBlob(
+  url: string,
+  onBytes: (receivedInPart: number, partTotal: number) => void
+): Promise<Blob | null> {
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('text/html')) return null;
+
+  const partTotal = Number(res.headers.get('content-length') || 0);
+  if (res.body && typeof res.body.getReader === 'function') {
+    const reader = res.body.getReader();
+    const chunks: BlobPart[] = [];
+    let received = 0;
+
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        received += value.byteLength;
+        onBytes(received, partTotal);
+      }
+    }
+    return new Blob(chunks, {type: 'application/octet-stream'});
+  }
+
+  const blob = await res.blob();
+  onBytes(blob.size, blob.size);
+  return blob;
+}
+
+/**
+ * Automatically detects and downloads a media pack hosted alongside the app:
+ * 1) `./medias-parts.json` listing split parts (best for GitHub 25 MB web upload limit)
+ * 2) Sequential `./medias.zip.part01`, `./medias.zip.part02`, ... (even without manifest)
+ * 3) Single `./medias.zip`
+ * Returns null quietly if none are present.
+ */
+export async function importBundledMediaPack(
+  onProgress?: (percent: number, label: string) => void
+): Promise<MediaImportSummary | null> {
+  // Strategy 1: Manifest listing split parts
+  const manifestCheck = await headExistsNonHtml('./medias-parts.json');
+  if (manifestCheck.ok) {
+    try {
+      const mRes = await fetch('./medias-parts.json', {cache: 'no-store'});
+      if (mRes.ok) {
+        const ct = (mRes.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('text/html')) {
+          const manifest = (await mRes.json()) as PartsManifest;
+          if (Array.isArray(manifest.parts) && manifest.parts.length > 0) {
+            const totalExpected = Number(manifest.totalBytes || 0);
+            const partBlobs: BlobPart[] = [];
+            let completedBytes = 0;
+
+            onProgress?.(2, `Téléchargement du pack (0/${manifest.parts.length})…`);
+            for (let i = 0; i < manifest.parts.length; i++) {
+              const partName = manifest.parts[i].replace(/^\.\//, '');
+              const blob = await streamFetchBlob(`./${partName}`, (received, partTotal) => {
+                const overallTotal = totalExpected || partTotal * manifest.parts.length;
+                const currentBytes = completedBytes + received;
+                const pct =
+                  overallTotal > 0
+                    ? Math.min(38, Math.round((currentBytes / overallTotal) * 38))
+                    : Math.min(38, Math.round(((i + 0.5) / manifest.parts.length) * 38));
+                const mb = (currentBytes / (1024 * 1024)).toFixed(1).replace('.', ',');
+                onProgress?.(
+                  pct,
+                  `Partie ${i + 1}/${manifest.parts.length} · ${mb} Mo`
+                );
+              });
+              if (!blob) {
+                throw new Error(`Partie manquante : ${partName}`);
+              }
+              completedBytes += blob.size;
+              partBlobs.push(blob);
+            }
+
+            const combinedZip = new Blob(partBlobs, {type: 'application/zip'});
+            return extractAndStoreZip(combinedZip, onProgress);
+          }
+        }
+      }
+    } catch {
+      // Fall through to sequential part probing / single zip
+    }
+  }
+
+  // Strategy 2: Sequential parts without manifest (medias.zip.part01, part02, ...)
+  const part1Check = await headExistsNonHtml('./medias.zip.part01');
+  if (part1Check.ok) {
+    const partNames: string[] = [];
+    for (let i = 1; i <= 50; i++) {
+      const name = `medias.zip.part${String(i).padStart(2, '0')}`;
+      const check = i === 1 ? part1Check : await headExistsNonHtml(`./${name}`);
+      if (!check.ok) break;
+      partNames.push(name);
+    }
+
+    if (partNames.length > 0) {
+      const partBlobs: BlobPart[] = [];
+      let completedBytes = 0;
+
+      onProgress?.(2, `Téléchargement de ${partNames.length} parties…`);
+      for (let i = 0; i < partNames.length; i++) {
+        const blob = await streamFetchBlob(`./${partNames[i]}`, (received) => {
+          const currentMb = ((completedBytes + received) / (1024 * 1024))
+            .toFixed(1)
+            .replace('.', ',');
+          const pct = Math.min(
+            38,
+            Math.round(((i + 0.5) / partNames.length) * 38)
+          );
+          onProgress?.(pct, `Partie ${i + 1}/${partNames.length} · ${currentMb} Mo`);
+        });
+        if (!blob) {
+          throw new Error(`Partie manquante : ${partNames[i]}`);
+        }
+        completedBytes += blob.size;
+        partBlobs.push(blob);
+      }
+
+      const combinedZip = new Blob(partBlobs, {type: 'application/zip'});
+      return extractAndStoreZip(combinedZip, onProgress);
+    }
+  }
+
+  // Strategy 3: Single medias.zip file
+  return importMediaFromUrl('./medias.zip', onProgress);
+}
+
+/**
+ * Checks if a single bundled media pack exists at `url` (e.g. `./medias.zip`).
+ * Returns null quietly if the file is missing or returns an HTML SPA fallback.
+ */
+export async function importMediaFromUrl(
+  url: string,
+  onProgress?: (percent: number, label: string) => void
+): Promise<MediaImportSummary | null> {
+  const headCheck = await headExistsNonHtml(url);
+  if (!headCheck.ok) return null;
+
+  onProgress?.(2, 'Téléchargement du pack médias…');
+  const zipBlob = await streamFetchBlob(url, (received, totalBytes) => {
+    const mb = (received / (1024 * 1024)).toFixed(1).replace('.', ',');
+    if (totalBytes > 0) {
+      const pct = Math.min(38, Math.round((received / totalBytes) * 38));
+      const totalMb = (totalBytes / (1024 * 1024)).toFixed(1).replace('.', ',');
+      onProgress?.(pct, `Téléchargement… ${mb} / ${totalMb} Mo`);
+    } else {
+      onProgress?.(20, `Téléchargement… ${mb} Mo`);
+    }
+  });
+
+  if (!zipBlob) return null;
+  return extractAndStoreZip(new Blob([zipBlob], {type: 'application/zip'}), onProgress);
+}
+
+/**
+ * Zero-copy slicer to split a large medias.zip into chunks <= 20 MB
+ * so every part uploads cleanly via GitHub's 25 MB web limit.
+ */
+export function splitZipIntoParts(
+  file: File,
+  chunkSizeBytes = 20 * 1024 * 1024
+): SplitZipResult {
+  const parts: SplitPartInfo[] = [];
+  let index = 1;
+
+  for (let offset = 0; offset < file.size; offset += chunkSizeBytes) {
+    const end = Math.min(file.size, offset + chunkSizeBytes);
+    const filename = `medias.zip.part${String(index).padStart(2, '0')}`;
+    const slice = file.slice(offset, end, 'application/octet-stream');
+    parts.push({filename, sizeBytes: slice.size, blob: slice});
+    index += 1;
+  }
+
+  const manifest: PartsManifest = {
+    totalBytes: file.size,
+    parts: parts.map((p) => p.filename),
+  };
+
+  return {
+    parts,
+    manifestJson: JSON.stringify(manifest, null, 2),
+    totalBytes: file.size,
+  };
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 export async function importMediaFromFiles(

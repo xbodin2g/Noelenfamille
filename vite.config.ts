@@ -56,7 +56,14 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
-          globIgnores: ['assets/aistudio/**'],
+          globIgnores: [
+            'assets/aistudio/**',
+            '*.zip',
+            '**/*.zip',
+            '*.part*',
+            '**/*.part*',
+            'medias-parts.json',
+          ],
           navigateFallback: 'index.html',
           runtimeCaching: [
             {

@@ -20,6 +20,7 @@ import type {PlayerSettings} from './types/book';
 import {
   clearStoredMedia,
   getStoredMediaSizeBytes,
+  importBundledMediaPack,
   importMediaFromFiles,
   importMediaFromZip,
   loadAllStoredMedia,
@@ -105,6 +106,7 @@ export default function App() {
   const viewRef = useRef({scale: 1, x: 0, y: 0});
   const lastTapRef = useRef(0);
   const assetUrlsRef = useRef<Map<string, string>>(new Map());
+  const autoCheckDoneRef = useRef(false);
 
   // State
   const [settings, setSettings] = useState<PlayerSettings>(() => loadSettings());
@@ -168,7 +170,7 @@ export default function App() {
   }, []);
 
   // Load persisted offline media from IndexedDB
-  const refreshStoredMedia = useCallback(async () => {
+  const refreshStoredMedia = useCallback(async (): Promise<number> => {
     try {
       const blobs = await loadAllStoredMedia();
       const bytes = await getStoredMediaSizeBytes();
@@ -190,14 +192,53 @@ export default function App() {
       setMediaMap(nextUrls);
       setAudioKeys(nextAudioKeys);
       setStoredBytes(bytes);
+      return blobs.size;
     } catch {
-      // Ignore if IndexedDB blocked
+      return 0;
     }
   }, []);
 
   useEffect(() => {
-    refreshStoredMedia();
+    let cancelled = false;
+
+    const bootMedia = async () => {
+      const count = await refreshStoredMedia();
+      if (cancelled || autoCheckDoneRef.current || count > 0) return;
+      autoCheckDoneRef.current = true;
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+      // Attempt one-time automatic installation if split parts or medias.zip are hosted with the app
+      try {
+        let beganDownload = false;
+        const summary = await importBundledMediaPack((pct, label) => {
+          if (cancelled) return;
+          if (!beganDownload) {
+            beganDownload = true;
+            setIsImporting(true);
+            setImportNotice(null);
+          }
+          setImportProgress(pct);
+          setImportLabel(label);
+        });
+
+        if (!cancelled && summary && summary.totalImported > 0) {
+          await refreshStoredMedia();
+          setImportNotice(
+            `${summary.importedImages} illustrations et ${summary.importedAudio} pistes installées hors ligne.`
+          );
+        }
+      } catch {
+        // Keep manual import button available if automatic download fails
+      } finally {
+        if (!cancelled) setIsImporting(false);
+      }
+    };
+
+    bootMedia();
+
     return () => {
+      cancelled = true;
       assetUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [refreshStoredMedia]);
@@ -1069,7 +1110,19 @@ export default function App() {
                     : `Importer le pack médias (${loadedImagesCount}/${expectedMedia.images.length} img · ${loadedAudioCount}/${expectedMedia.audio.length} audio)`}
               </button>
 
-              {importNotice && (
+              {isImporting && (
+                <div className="space-y-1.5 text-left px-1">
+                  <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
+                    <div
+                      className="h-full bg-[#f4c96b] transition-[width] duration-150"
+                      style={{width: `${importProgress}%`}}
+                    />
+                  </div>
+                  <p className="text-xs text-white/75 tabular-nums text-center">{importLabel}</p>
+                </div>
+              )}
+
+              {importNotice && !isImporting && (
                 <p className="text-xs text-[#f8dfa0] leading-relaxed">{importNotice}</p>
               )}
 

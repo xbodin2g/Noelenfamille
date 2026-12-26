@@ -1,7 +1,12 @@
-import React, {useRef} from 'react';
-import {Archive, FolderOpen, Trash2, X} from 'lucide-react';
+import React, {useRef, useState} from 'react';
+import {Archive, ChevronDown, ChevronUp, Download, FolderOpen, Scissors, Trash2, X} from 'lucide-react';
 import type {PlayerSettings, TextMode, TextSizeKey} from '../types/book';
-import {formatStorageSize} from '../utils/mediaStore';
+import {
+  downloadBlob,
+  formatStorageSize,
+  splitZipIntoParts,
+  type SplitZipResult,
+} from '../utils/mediaStore';
 import {PWAInstallButton} from './PWAInstallButton';
 
 interface SettingsSheetProps {
@@ -51,6 +56,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 }) => {
   const zipInputRef = useRef<HTMLInputElement | null>(null);
   const filesInputRef = useRef<HTMLInputElement | null>(null);
+  const splitZipInputRef = useRef<HTMLInputElement | null>(null);
+  const [showSplitter, setShowSplitter] = useState(false);
+  const [splitResult, setSplitResult] = useState<SplitZipResult | null>(null);
 
   if (!open) return null;
 
@@ -259,6 +267,89 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 Effacer les médias locaux
               </button>
             )}
+
+            {/* Collapsible GitHub ZIP Splitter (< 20 MB per part) */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSplitter((v) => !v)}
+                className="min-h-[40px] text-xs font-medium text-[#f4c96b]/90 hover:text-[#f4c96b] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Scissors className="w-3.5 h-3.5" />
+                Découper un ZIP pour GitHub (&lt; 20 Mo)
+                {showSplitter ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+
+              {showSplitter && (
+                <div className="mt-2.5 p-3.5 rounded-2xl bg-white/[0.05] border border-white/10 space-y-3">
+                  <p className="text-xs text-white/65 leading-relaxed">
+                    Découpe votre archive en fichiers de 20 Mo max pour l’envoi web GitHub (limite 25 Mo). Déposez toutes les parties et{' '}
+                    <span className="text-white/90 font-medium">medias-parts.json</span> dans le dossier{' '}
+                    <span className="text-white/90 font-medium">public/</span> de GitHub.
+                  </p>
+
+                  <input
+                    ref={splitZipInputRef}
+                    type="file"
+                    accept=".zip,application/zip"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setSplitResult(splitZipIntoParts(file));
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => splitZipInputRef.current?.click()}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-white/12 border border-white/16 text-xs font-semibold text-white hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2"
+                  >
+                    <Scissors className="w-3.5 h-3.5" />
+                    Choisir le ZIP à découper
+                  </button>
+
+                  {splitResult && (
+                    <div className="space-y-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadBlob(
+                            new Blob([splitResult.manifestJson], {type: 'application/json'}),
+                            'medias-parts.json'
+                          )
+                        }
+                        className="w-full min-h-[40px] px-3 rounded-lg bg-[#f4c96b]/18 border border-[#f4c96b]/35 text-xs text-[#f8dfa0] flex items-center justify-between gap-2 hover:bg-[#f4c96b]/28 transition-colors"
+                      >
+                        <span className="truncate font-medium">medias-parts.json</span>
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+
+                      {splitResult.parts.map((part) => (
+                        <button
+                          key={part.filename}
+                          type="button"
+                          onClick={() => downloadBlob(part.blob, part.filename)}
+                          className="w-full min-h-[40px] px-3 rounded-lg bg-white/[0.06] border border-white/10 text-xs text-white flex items-center justify-between gap-2 hover:bg-white/[0.12] transition-colors"
+                        >
+                          <span className="truncate">{part.filename}</span>
+                          <span className="inline-flex items-center gap-2 text-white/60 tabular-nums shrink-0">
+                            {formatStorageSize(part.sizeBytes)}
+                            <Download className="w-3.5 h-3.5" />
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </section>
 
           {/* Install PWA section */}
