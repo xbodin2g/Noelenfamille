@@ -1,0 +1,2995 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Album de Noël - Noël en Famille</title>
+  <link rel="icon" href="./assets/images/image_01.webp" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #000;
+      color: #fff;
+    }
+
+    body {
+      --syncSubtitleSize: clamp(1.35rem, 3.4vw, 2.5rem);
+      --syncScrollInactive: clamp(1.05rem, 2.6vw, 1.9rem);
+      --syncScrollActive: clamp(1.7rem, 4.2vw, 3rem);
+    }
+
+    body[data-text-size="small"] {
+      --syncSubtitleSize: clamp(1rem, 2.2vw, 1.5rem);
+      --syncScrollInactive: clamp(.9rem, 1.9vw, 1.3rem);
+      --syncScrollActive: clamp(1.2rem, 2.8vw, 2rem);
+    }
+
+    body[data-text-size="normal"] {
+      --syncSubtitleSize: clamp(1.15rem, 2.8vw, 2rem);
+      --syncScrollInactive: clamp(1rem, 2.2vw, 1.6rem);
+      --syncScrollActive: clamp(1.4rem, 3.4vw, 2.4rem);
+    }
+
+    body[data-text-size="large"] {
+      --syncSubtitleSize: clamp(1.35rem, 3.4vw, 2.5rem);
+      --syncScrollInactive: clamp(1.05rem, 2.6vw, 1.9rem);
+      --syncScrollActive: clamp(1.7rem, 4.2vw, 3rem);
+    }
+
+    body[data-text-size="xlarge"] {
+      --syncSubtitleSize: clamp(1.6rem, 4vw, 3rem);
+      --syncScrollInactive: clamp(1.3rem, 3.2vw, 2.2rem);
+      --syncScrollActive: clamp(2.1rem, 5vw, 3.6rem);
+    }
+
+    body[data-text-size="huge"] {
+      --syncSubtitleSize: clamp(1.9rem, 4.8vw, 3.6rem);
+      --syncScrollInactive: clamp(1.5rem, 3.8vw, 2.6rem);
+      --syncScrollActive: clamp(2.5rem, 6vw, 4.3rem);
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: rgba(255, 255, 255, .14);
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 16px;
+      padding: .8rem 1rem;
+      min-height: 48px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: default;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #playerScreen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #pageViewport {
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    #pageTransform {
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    #pageImage {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .hud {
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      padding: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease;
+    }
+
+    .hud.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hud.top {
+      top: 0;
+      padding-top: max(12px, env(safe-area-inset-top));
+      background: linear-gradient(to bottom, rgba(0, 0, 0, .45), transparent);
+    }
+
+    .hud.bottom {
+      bottom: 0;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0, 0, 0, .45), transparent);
+      justify-content: center;
+    }
+
+    #playerTitle {
+      margin: 0 auto;
+      font-size: 1rem;
+      color: rgba(255, 255, 255, .92);
+      text-align: center;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .controlsBar {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .45rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .ctl {
+      width: 52px;
+      height: 52px;
+      min-height: 52px;
+      border-radius: 999px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .ctl svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .ctl.primary {
+      width: 64px;
+      height: 64px;
+      min-height: 64px;
+      background: rgba(255, 255, 255, .22);
+    }
+
+    .ctl.primary svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .ctl.active {
+      background: rgba(255, 255, 255, .32);
+      border-color: rgba(255, 255, 255, .55);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, .55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 20px;
+    }
+
+    .overlay .panel {
+      width: min(680px, 100%);
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 28px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .bigBtn {
+      width: min(420px, 100%);
+      min-height: 74px;
+      font-size: 1.25rem;
+      background: #2f6fdb;
+      color: white;
+      border: none;
+      margin-top: 14px;
+    }
+
+    .chapterMenuOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, .35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 16px;
+    }
+
+    .chapterMenuOverlay.visible {
+      display: flex;
+    }
+
+    .chapterMenuPanel {
+      width: min(720px, 100%);
+      max-height: 80vh;
+      overflow: auto;
+      background: rgba(15, 15, 15, .62);
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 26px;
+      padding: 14px;
+      color: #fff;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .chapterMenuHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .chapterMenuHeader h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    #chapterMenuCloseBtn,
+    #textSettingsCloseBtn {
+      min-height: 44px;
+      width: 44px;
+      padding: 0;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .18);
+      color: #fff;
+    }
+
+    .chapterMenuItem {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 16px;
+      padding: .55rem .65rem;
+      margin-bottom: 8px;
+      color: #fff;
+      min-height: 56px;
+    }
+
+    .chapterMenuItem.active {
+      background: rgba(255, 255, 255, .24);
+      border-color: rgba(255, 255, 255, .35);
+    }
+
+    .chapterMenuItem img {
+      width: 36px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .chapterMenuItem span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chapterMenuTime {
+      margin-left: auto;
+      opacity: .75;
+      font-size: .9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .syncTextOverlay {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(96px, env(safe-area-inset-bottom));
+      z-index: 28;
+      max-width: min(92vw, 900px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .2s ease;
+      display: flex;
+      justify-content: center;
+    }
+
+    .syncTextOverlay.visible {
+      opacity: 1;
+    }
+
+    .syncTextBox {
+      background: rgba(0, 0, 0, .55);
+      color: #fff;
+      font-size: var(--syncSubtitleSize);
+      line-height: 1.35;
+      padding: .7em 1em;
+      border-radius: 18px;
+      text-align: center;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .syncScrollOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity .2s ease;
+    }
+
+    .syncScrollOverlay.visible {
+      opacity: 1;
+    }
+
+    .syncScrollOverlay::before,
+    .syncScrollOverlay::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 18%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .syncScrollOverlay::before {
+      top: 0;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, .78), transparent);
+    }
+
+    .syncScrollOverlay::after {
+      bottom: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, .78), transparent);
+    }
+
+    #syncScrollContent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 32vh 0;
+      transition: transform .35s ease;
+      will-change: transform;
+    }
+
+    .syncScrollItem {
+      width: min(92vw, 900px);
+      margin: 0 auto .55rem auto;
+      padding: .45em .8em;
+      border-radius: 18px;
+      color: rgba(255, 255, 255, .55);
+      text-align: center;
+      line-height: 1.35;
+      font-size: var(--syncScrollInactive);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, .65);
+      transition:
+        font-size .25s ease,
+        color .25s ease,
+        opacity .25s ease,
+        background-color .25s ease;
+    }
+
+    .syncScrollItem.active {
+      color: #fff;
+      opacity: 1;
+      font-weight: 700;
+      background: rgba(0, 0, 0, .35);
+      font-size: var(--syncScrollActive);
+    }
+
+    .settingsRow {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 12px;
+      color: rgba(255, 255, 255, .9);
+    }
+
+    .settingsRow select {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+      padding: 0 .7rem;
+      font: inherit;
+    }
+
+    .settingsCheck {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .settingsCheck input {
+      width: 20px;
+      height: 20px;
+      accent-color: #8ab8ff;
+    }
+
+    @media (max-width: 700px) {
+      .chapterMenuPanel {
+        width: 100%;
+        max-height: 75vh;
+        border-radius: 20px;
+      }
+
+      .chapterMenuItem {
+        min-height: 62px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section id="playerScreen">
+    <div id="pageViewport">
+      <div id="pageTransform">
+        <img id="pageImage" alt="" />
+      </div>
+    </div>
+
+    <div id="syncTextOverlay" class="syncTextOverlay">
+      <div id="syncTextBox" class="syncTextBox"></div>
+    </div>
+
+    <div id="syncScrollOverlay" class="syncScrollOverlay">
+      <div id="syncScrollContent"></div>
+    </div>
+
+    <div id="playerTopHud" class="hud top">
+      <button id="exitBtn" aria-label="Quitter" title="Quitter">🚪</button>
+      <button id="fsBtn" aria-label="Plein écran" title="Plein écran">⛶</button>
+      <button id="chapterMenuBtn" aria-label="Chapitrage" title="Chapitrage">📑</button>
+      <button id="textSettingsBtn" aria-label="Réglages du texte" title="Réglages du texte">🔤</button>
+      <div id="playerTitle"></div>
+    </div>
+
+    <div id="playerControlsHud" class="hud bottom">
+      <div class="controlsBar">
+        <button id="prevPageBtn" class="ctl" aria-label="Page précédente">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </button>
+
+        <button id="playPauseBtn" class="ctl primary" aria-label="Lecture"></button>
+
+        <button id="nextPageBtn" class="ctl" aria-label="Page suivante">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </button>
+
+        <button id="syncTextBtn" class="ctl" aria-label="Texte synchronisé" title="Texte synchronisé">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16M4 12h10M4 18h7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+          </svg>
+        </button>
+
+        <button id="zoomResetBtn" class="ctl" aria-label="Adapter la page à l'écran" title="Adapter la page à l'écran">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="startOverlay" class="overlay">
+      <div class="panel">
+        <h2 id="startOverlayTitle"></h2>
+        <p>Choisis un endroit calme, puis ouvre le livre.</p>
+        <button id="startPlaybackBtn" class="bigBtn">▶️ Commencer la lecture</button>
+      </div>
+    </div>
+
+    <div id="endOverlay" class="overlay hidden">
+      <div class="panel">
+        <h2>Le livre est terminé 🎉</h2>
+        <button id="restartBookBtn" class="bigBtn">🔄 Relire</button>
+      </div>
+    </div>
+
+    <div id="chapterMenuOverlay" class="chapterMenuOverlay">
+      <div class="chapterMenuPanel">
+        <div class="chapterMenuHeader">
+          <h2>Chapitrage</h2>
+          <button id="chapterMenuCloseBtn" aria-label="Fermer le chapitrage">✖️</button>
+        </div>
+        <div id="chapterMenuList"></div>
+      </div>
+    </div>
+
+    <div id="textSettingsOverlay" class="chapterMenuOverlay">
+      <div class="chapterMenuPanel">
+        <div class="chapterMenuHeader">
+          <h2>Texte synchronisé</h2>
+          <button id="textSettingsCloseBtn" aria-label="Fermer les réglages du texte">✖️</button>
+        </div>
+
+        <label class="settingsRow settingsCheck">
+          <input type="checkbox" id="syncTextEnabledCheckbox" />
+          Afficher le texte synchronisé
+        </label>
+
+        <label class="settingsRow">
+          Mode d'affichage
+          <select id="textModeSelect">
+            <option value="subtitle">Sous-titres</option>
+            <option value="scroll">Défilement</option>
+          </select>
+        </label>
+
+        <label class="settingsRow">
+          Taille du texte
+          <select id="textSizeSelect">
+            <option value="small">Petite</option>
+            <option value="normal">Normale</option>
+            <option value="large">Grande</option>
+            <option value="xlarge">Très grande</option>
+            <option value="huge">Énorme</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <audio id="audioPlayer" preload="auto"></audio>
+
+  <script>
+    const BOOK_DATA = {"id":"ab8d63a2-b0a4-4a3a-af41-a59f996b6bae","title":"Album de Noël - Noël en Famille","createdAt":1791825595454,"updatedAt":1792356379694,"pages":[{"id":"c1128a5f-62f4-4130-939c-533965e5fa71","image":"./assets/images/image_02.webp","audio":null,"name":"23282","textCues":[],"chapterTitle":"Album Noël en Famille","effects":[],"fx2":[{"type":"shooting","enabled":true,"x":54,"y":7,"zone":21,"frequency":1.2,"speed":1.1,"size":1.2,"opacity":0.95,"color":"#fff7d6"}]},{"id":"4cf5ca8e-362e-4ef7-b183-d2897e57039a","image":"./assets/images/image_03.webp","audio":"./assets/audio/piste_01.mp3","name":"1lenoelsucredevanusa","textCues":[{"text":"Le Noël sucré de Vanusa","start":0,"end":3.5},{"text":"Dans la cuisine de Vanusa,","start":7,"end":11.33},{"text":"Les parfums sucrés s'envolent là,","start":11.33,"end":15.05},{"text":"Ses mains créent avec amour","start":15.05,"end":18.62},{"text":"Des pâtisseries pour chaque jour.","start":18.62,"end":22.45},{"text":"Les sourires des petits et des grands","start":22.45,"end":26.34},{"text":"Réchauffent les cœurs tendrement,","start":26.34,"end":30.11},{"text":"Comme une étoile dans la nuit","start":30.11,"end":33.54},{"text":"Qui fait briller toute la vie.","start":33.54,"end":38.82},{"text":"C'est la magie de Noël qui brille,","start":38.82,"end":43.36},{"text":"Dans chaque geste, chaque famille,","start":43.36,"end":46.51},{"text":"Donner son cœur, partager la joie,","start":46.51,"end":49.87},{"text":"Voilà le plus beau des exploits !","start":49.87,"end":53.81},{"text":"C'est la magie de Noël qui brille,","start":53.81,"end":58.29},{"text":"Dans chaque geste, chaque famille,","start":58.29,"end":61.51},{"text":"Donner son cœur, partager la joie,","start":61.51,"end":64.95},{"text":"Voilà le plus beau des exploits !","start":64.95,"end":70.94},{"text":"Par la cheminée descend doucement","start":70.94,"end":74.7},{"text":"Le Père Noël et ses présents,","start":74.7,"end":78.72},{"text":"Des milliers de cadeaux colorés","start":78.72,"end":82.27},{"text":"Pour faire le monde enchanté.","start":82.27,"end":86.29},{"text":"Comme Vanusa dans sa passion,","start":86.29,"end":90.19},{"text":"Il offre avec dévotion,","start":90.19,"end":93.9},{"text":"Dans la neige qui tombe au loin","start":93.9,"end":97.51},{"text":"La générosité sans fin.","start":97.51,"end":102.67},{"text":"C'est la magie de Noël qui brille,","start":102.67,"end":107.05},{"text":"Dans chaque geste, chaque famille,","start":107.05,"end":110.3},{"text":"Donner son cœur, partager la joie,","start":110.3,"end":113.78},{"text":"Voilà le plus beau des exploits !","start":113.78,"end":117.62},{"text":"C'est la magie de Noël qui brille,","start":117.62,"end":122.07},{"text":"Dans chaque geste, chaque famille,","start":122.07,"end":125.29},{"text":"Donner son cœur, partager la joie,","start":125.29,"end":128.68},{"text":"Voilà le plus beau des exploits !","start":128.68,"end":135.12},{"text":"Vanusa prépare ses douceurs sucrées,","start":149.88,"end":153.72},{"text":"Le Père Noël distribue ses présents dorés,","start":153.72,"end":157.61},{"text":"C'est le même esprit généreux","start":157.61,"end":160.96},{"text":"Qui rend ce monde merveilleux.","start":160.96,"end":165},{"text":"Chaque sourire est un trésor","start":165,"end":168.75},{"text":"Qui illumine encore et encore,","start":168.75,"end":172.62},{"text":"Noël nous rappelle en chanson","start":172.62,"end":175.88},{"text":"Que l'amour est notre mission.","start":175.88,"end":181.4},{"text":"C'est la magie de Noël qui brille,","start":181.4,"end":185.91},{"text":"Dans chaque geste, chaque famille,","start":185.91,"end":189.07},{"text":"Donner son cœur, partager la joie,","start":189.07,"end":192.31},{"text":"Voilà le plus beau des exploits !","start":192.31,"end":196.35},{"text":"C'est la magie de Noël qui brille,","start":196.35,"end":200.9},{"text":"Dans chaque geste, chaque famille,","start":200.9,"end":204.4},{"text":"Donner son cœur, partager la joie,","start":204.4,"end":207.27},{"text":"Voilà le plus beau des exploits !","start":207.27,"end":214.3}],"chapterTitle":"Le Noël sucré de Vanusa","effects":[{"type":"snow","enabled":true,"density":0.85,"speed":1,"size":1.3,"opacity":0.85},{"type":"halo","enabled":true,"x":50,"y":12,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1},{"type":"halo","enabled":true,"x":50,"y":67,"radius":12,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.7}],"fx2":[{"type":"shooting","enabled":true,"x":88,"y":0,"zone":9,"frequency":0.4,"speed":0.8,"size":2.9,"opacity":0.95,"color":"#fff7d6"}]},{"id":"e3e12a37-0b4c-4bbe-9276-a8f7444d2302","image":"./assets/images/image_04.webp","audio":"./assets/audio/piste_02.mp3","name":"2lefestindenoeldemamiemarietherese","textCues":[{"text":"Le festin de Noël de Mamie Marie-Thérèse","start":0,"end":8.62},{"text":"Chaque soir de Noël qui revient,","start":12,"end":17.43},{"text":"Mamie Marie-Thérèse attend les siens,","start":17.43,"end":23.5},{"text":"Sa table brille de mille feux,","start":23.5,"end":28.93},{"text":"Un festin préparé avec amour joyeux.","start":28.93,"end":35.1},{"text":"Les enfants arrivent dans la joie,","start":35.1,"end":38.13},{"text":"La neige tombe sur le toit,","start":38.13,"end":40.88},{"text":"Et dans sa maison si chaleureuse,","start":40.88,"end":43.49},{"text":"La magie devient merveilleuse.","start":43.49,"end":47.37},{"text":"Chez Mamie Marie-Thérèse ce soir,","start":47.37,"end":49.92},{"text":"On célèbre Noël, quelle histoire !","start":49.92,"end":53.17},{"text":"Autour du festin on se rassemble,","start":53.17,"end":55.6},{"text":"Le bonheur nous unit ensemble !","start":55.6,"end":59.13},{"text":"En attendant le Père Noël,","start":59.13,"end":61.74},{"text":"On danse et on chante sous le ciel,","start":61.74,"end":65.02},{"text":"C'est la fête de la famille,","start":65.02,"end":67.8},{"text":"Où nos cœurs brillent et scintillent !","start":67.8,"end":72.06},{"text":"Les rires résonnent dans la maison,","start":77.85,"end":82.31},{"text":"Les histoires se mêlent aux chansons,","start":82.31,"end":89.29},{"text":"Mamie sourit en regardant,","start":89.29,"end":94.72},{"text":"Ses petits et ses grands enfants.","start":94.72,"end":101.03},{"text":"La table déborde de délices,","start":101.03,"end":103.76},{"text":"De tendresse et de douces complices,","start":103.76,"end":106.69},{"text":"Et chacun sait au fond de soi,","start":106.69,"end":109.21},{"text":"Que c'est ici qu'on trouve la joie.","start":109.21,"end":113.05},{"text":"Chez Mamie Marie-Thérèse ce soir,","start":113.05,"end":115.54},{"text":"On célèbre Noël, quelle histoire !","start":115.54,"end":118.88},{"text":"Autour du festin on se rassemble,","start":118.88,"end":121.57},{"text":"Le bonheur nous unit ensemble !","start":121.57,"end":124.84},{"text":"En attendant le Père Noël,","start":124.84,"end":127.32},{"text":"On danse et on chante sous le ciel,","start":127.32,"end":130.68},{"text":"C'est la fête de la famille,","start":130.68,"end":133.4},{"text":"Où nos cœurs brillent et scintillent !","start":133.4,"end":137.54},{"text":"Minuit sonne, les yeux pétillent,","start":149.34,"end":152.15},{"text":"Les cadeaux attendent sous la guirlande qui brille,","start":152.15,"end":155.18},{"text":"Mamie Marie-Thérèse les distribue,","start":155.18,"end":157.77},{"text":"Avec cette tendresse qu'on n'oublie plus.","start":157.77,"end":162.05},{"text":"Dans la neige dehors qui virevolte,","start":162.05,"end":164.92},{"text":"On entend le traîneau qui décolle,","start":164.92,"end":168.08},{"text":"Le Père Noël passe en souriant,","start":168.08,"end":170.64},{"text":"Car ici règne l'amour des gens.","start":170.64,"end":174.53},{"text":"Chez Mamie Marie-Thérèse ce soir,","start":174.53,"end":177.05},{"text":"On célèbre Noël, quelle histoire !","start":177.05,"end":180.33},{"text":"Autour du festin on se rassemble,","start":180.33,"end":183.09},{"text":"Le bonheur nous unit ensemble !","start":183.09,"end":186.25},{"text":"En attendant le Père Noël,","start":186.25,"end":188.71},{"text":"On danse et on chante sous le ciel,","start":188.71,"end":192.05},{"text":"C'est la fête de la famille,","start":192.05,"end":194.95},{"text":"Où nos cœurs brillent et scintillent !","start":194.95,"end":199.18}],"chapterTitle":"Le Festin de Noël de mamie Marie-Thérèse","effects":[{"type":"snow","enabled":true,"density":0.8,"speed":1,"size":1.3,"opacity":0.85},{"type":"halo","enabled":true,"x":13,"y":26,"radius":13,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1},{"type":"halo","enabled":true,"x":13,"y":90,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1}],"fx2":[]},{"id":"fd29f22e-b37b-4fa4-87f8-237443fe1583","image":"./assets/images/image_05.webp","audio":"./assets/audio/piste_03.mp3","name":"14171","textCues":[{"text":"La Nuit Magique de Laura","start":0,"end":8.12},{"text":"Petite Laura dans son lit douillet","start":9.01,"end":12.09},{"text":"Regarde la neige tomber du ciel","start":12.09,"end":15.56},{"text":"Elle compte les flocons par la fenêtre","start":15.56,"end":18.52},{"text":"En rêvant de ce soir si merveilleux","start":18.52,"end":22.44},{"text":"Sur sa table, la lettre est prête","start":22.44,"end":25.64},{"text":"Avec ses vœux les plus secrets","start":25.64,"end":29.19},{"text":"Elle a été sage toute l'année","start":29.19,"end":32.16},{"text":"Pour que le Papa Noël puisse passer","start":32.16,"end":38.68},{"text":"Papa Noël, Papa Noël","start":38.68,"end":41.99},{"text":"Viens déposer tes merveilles","start":41.99,"end":45.34},{"text":"Laura t'attend sous les étoiles","start":45.34,"end":48.29},{"text":"Avec son cœur qui s'émerveille","start":48.29,"end":52.24},{"text":"Papa Noël, Papa Noël","start":52.24,"end":55.51},{"text":"Cette nuit est si belle","start":55.51,"end":59.37},{"text":"La magie brille dans ses yeux","start":59.37,"end":62.55},{"text":"C'est Noël, c'est merveilleux !","start":62.55,"end":67.9},{"text":"Les guirlandes brillent dans le sapin","start":69.61,"end":73.46},{"text":"Les bougies dansent tout doucement","start":73.46,"end":76.89},{"text":"Laura prépare lait et chocolat","start":76.89,"end":79.91},{"text":"Pour le grand voyageur de la nuit","start":79.91,"end":83.76},{"text":"Elle entend les clochettes au loin","start":83.76,"end":87.08},{"text":"Des rennes qui volent dans le ciel","start":87.08,"end":90.54},{"text":"Son cœur bat fort, c'est pour bientôt","start":90.54,"end":93.56},{"text":"La magie va frapper à sa porte","start":93.56,"end":99.98},{"text":"Papa Noël, Papa Noël","start":99.98,"end":103.36},{"text":"Viens déposer tes merveilles","start":103.36,"end":106.72},{"text":"Laura t'attend sous les étoiles","start":106.72,"end":109.6},{"text":"Avec son cœur qui s'émerveille","start":109.6,"end":113.47},{"text":"Papa Noël, Papa Noël","start":113.47,"end":116.78},{"text":"Cette nuit est si belle","start":116.78,"end":120.65},{"text":"La magie brille dans ses yeux","start":120.65,"end":124.09},{"text":"C'est Noël, c'est merveilleux !","start":124.09,"end":129.25},{"text":"Et quand le matin se réveille","start":135.04,"end":138.45},{"text":"Laura découvre émerveillée","start":138.45,"end":141.9},{"text":"Sous le sapin mille couleurs","start":141.9,"end":144.72},{"text":"Les cadeaux de ses plus beaux rêves","start":144.72,"end":150.04},{"text":"La neige brille comme des diamants","start":150.04,"end":153.43},{"text":"Et dans son cœur brille la joie","start":153.43,"end":156.85},{"text":"Car la magie de Noël existe","start":156.85,"end":160.29},{"text":"Quand on y croit de tout son cœur","start":160.29,"end":166.72},{"text":"Papa Noël, Papa Noël","start":166.27,"end":169.63},{"text":"Tu as déposé tes merveilles","start":169.63,"end":173.08},{"text":"Laura danse sous les étoiles","start":173.08,"end":175.92},{"text":"Avec son cœur qui s'émerveille","start":175.92,"end":179.84},{"text":"Papa Noël, Papa Noël","start":179.84,"end":183.2},{"text":"Cette nuit fut si belle","start":183.2,"end":187.12},{"text":"La magie brille dans ses yeux","start":187.12,"end":190.5},{"text":"C'est Noël, c'est merveilleux !","start":190.5,"end":195.03},{"text":"Merci Papa Noël... Joyeux Noël à tous !","start":197.84,"end":202.71}],"chapterTitle":"La nuit magique de Laura","effects":[{"type":"snow","enabled":true,"density":0.7,"speed":1.4,"size":1.4,"opacity":0.85},{"type":"halo","enabled":true,"x":15,"y":58,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.8},{"type":"halo","enabled":true,"x":17,"y":85,"radius":17,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.6}],"fx2":[{"type":"candle","enabled":true,"x":88,"y":19,"size":24,"intensity":0.15,"speed":0.6},{"type":"candle","enabled":true,"x":41,"y":55,"size":30,"intensity":0.15,"speed":0.6}]},{"id":"3ccd258d-dea3-45fd-ab2a-74d397ed57bf","image":"./assets/images/image_06.webp","audio":"./assets/audio/piste_04.mp3","name":"4lesaventuresdenoeldeseverine","textCues":[{"text":"Les aventures de Noël de Séverine","start":0,"end":6.13},{"text":"Chaque Noël Séverine ferme les yeux,","start":7.12,"end":13.03},{"text":"Et redevient cette enfant joyeuse,","start":13.03,"end":20.81},{"text":"Devant le sapin brillant de mille feux,","start":20.81,"end":27.81},{"text":"Attendant le Père Noël généreux.","start":27.81,"end":34.85},{"text":"Dans la neige qui tombe doucement,","start":34.85,"end":38.27},{"text":"Elle se souvient de ces moments,","start":38.27,"end":42.29},{"text":"Où ses jouets prenaient vie pour elle,","start":42.29,"end":45.58},{"text":"Créant des aventures si belles.","start":45.58,"end":51.47},{"text":"Séverine, petite fille d'antan,","start":51.47,"end":54.5},{"text":"Revit la magie de ses sept ans,","start":54.5,"end":58.02},{"text":"Bébé magique dans ses bras parlait,","start":58.02,"end":61.61},{"text":"Les Mystères de Pékin l'emmenaient,","start":61.61,"end":65.58},{"text":"Dessinons la Mode la faisait rêver,","start":65.58,"end":68.71},{"text":"Le Téléphone Secret la faisait deviner,","start":68.71,"end":72.78},{"text":"Ces jouets, ces jeux, ces trésors d'enfance,","start":72.78,"end":76.35},{"text":"Restent gravés dans ses souvenances !","start":76.35,"end":81.41},{"text":"Elle était maman avec Bébé magique,","start":81.57,"end":88.31},{"text":"Qui riait, pleurait, c'était fantastique,","start":88.31,"end":96.1},{"text":"Elle le berçait avec tendresse,","start":96.1,"end":103.46},{"text":"Lui inventant mille promesses.","start":103.46,"end":109.97},{"text":"Puis détective intrépide elle devenait,","start":109.97,"end":113.68},{"text":"Les Mystères de Pékin elle résolvait,","start":113.68,"end":117.62},{"text":"Enquêtant dans son monde transformé,","start":117.62,"end":120.78},{"text":"En une Chine qu'elle imaginait.","start":120.78,"end":126.58},{"text":"Séverine, petite fille d'antan,","start":126.58,"end":129.68},{"text":"Revit la magie de ses sept ans,","start":129.68,"end":133.28},{"text":"Bébé magique dans ses bras parlait,","start":133.28,"end":136.84},{"text":"Les Mystères de Pékin l'emmenaient,","start":136.84,"end":140.83},{"text":"Dessinons la Mode la faisait rêver,","start":140.83,"end":143.93},{"text":"Le Téléphone Secret la faisait deviner,","start":143.93,"end":147.98},{"text":"Ces jouets, ces jeux, ces trésors d'enfance,","start":147.98,"end":151.68},{"text":"Restent gravés dans ses souvenances !","start":151.68,"end":158.74},{"text":"Avec Dessinons la Mode en main,","start":168.74,"end":172.76},{"text":"Elle créait des robes sans fin,","start":172.76,"end":176.63},{"text":"Styliste de génie elle était alors,","start":176.63,"end":179.99},{"text":"Imaginant des tenues en or.","start":179.99,"end":185.39},{"text":"Le Téléphone Secret sonnait pour elle,","start":185.39,"end":188.73},{"text":"Quel admirateur secret l'appelle ?","start":188.73,"end":192.55},{"text":"Elle jouait à deviner avec bonheur,","start":192.55,"end":196.5},{"text":"Ces moments remplissaient son cœur.","start":196.5,"end":200.67},{"text":"Séverine, petite fille d'antan,","start":202.18,"end":205.02},{"text":"Revit la magie de ses sept ans,","start":205.02,"end":208.3},{"text":"Bébé magique dans ses bras parlait,","start":208.3,"end":211.93},{"text":"Les Mystères de Pékin l'emmenaient,","start":211.93,"end":216},{"text":"Dessinons la Mode la faisait rêver,","start":216,"end":218.98},{"text":"Le Téléphone Secret la faisait deviner,","start":218.98,"end":223.07},{"text":"Ces jouets, ces jeux, ces trésors d'enfance,","start":223.07,"end":226.96},{"text":"Restent gravés dans ses souvenances !","start":226.96,"end":233.7}],"chapterTitle":"Les aventures de Noël de Séverine","effects":[{"type":"snow","enabled":true,"density":0.75,"speed":1,"size":1.7,"opacity":0.85},{"type":"halo","enabled":true,"x":54,"y":71,"radius":13,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.7}],"fx2":[{"type":"candle","enabled":true,"x":59,"y":54,"size":30,"intensity":0.2,"speed":0.6},{"type":"stars","enabled":true,"count":42,"speed":0.8,"size":1.9,"opacity":0.95,"color":"#fff7d6"}]},{"id":"2b3627ba-a46b-44b6-8e96-f7949d83710c","image":"./assets/images/image_07.webp","audio":"./assets/audio/piste_05.mp3","name":"23277","textCues":[{"text":"La magie de Noël d'Alexandra","start":0,"end":6.11},{"text":"Dans la ville où tombe la neige,","start":7.99,"end":11.59},{"text":"Alexandra marche avec son cortège,","start":11.59,"end":15.2},{"text":"De lumière et de douceur infinie,","start":15.2,"end":18.84},{"text":"Elle apporte l'espoir dans la nuit.","start":18.84,"end":22.72},{"text":"D'un geste tendre elle soulage les cœurs,","start":22.72,"end":26.29},{"text":"Efface les peines et les douleurs,","start":26.29,"end":29.94},{"text":"Pour que chacun puisse célébrer,","start":29.94,"end":33.28},{"text":"Un Noël serein et enchanté.","start":33.28,"end":39.34},{"text":"Alexandra a ce don merveilleux,","start":39.34,"end":43.27},{"text":"De guérir les âmes et rendre heureux,","start":43.27,"end":46.76},{"text":"Elle apporte la magie de Noël,","start":46.76,"end":50.23},{"text":"Pour que tout le monde vole vers le ciel !","start":50.23,"end":54.19},{"text":"Ses mains guérissent, son cœur apaise,","start":54.19,"end":57.82},{"text":"Chacun retrouve joie et aise,","start":57.82,"end":61.4},{"text":"C'est la féérie qu'elle offre en cadeau,","start":61.4,"end":65.06},{"text":"Un Noël serein, un monde plus beau !","start":65.06,"end":70.73},{"text":"Elle passe de maison en maison,","start":76.15,"end":79.77},{"text":"Portant l'esprit de la saison,","start":79.77,"end":83.49},{"text":"Les malades retrouvent leur sourire,","start":83.49,"end":87.21},{"text":"Les inquiets peuvent enfin respirer.","start":87.21,"end":91.16},{"text":"Sa présence illumine les regards,","start":91.16,"end":94.5},{"text":"Comme une étoile dans le noir,","start":94.5,"end":98.37},{"text":"Et partout où elle pose les pieds,","start":98.37,"end":101.47},{"text":"La sérénité vient s'installer.","start":101.47,"end":107.78},{"text":"Alexandra a ce don merveilleux,","start":107.78,"end":111.63},{"text":"De guérir les âmes et rendre heureux,","start":111.63,"end":115.12},{"text":"Elle apporte la magie de Noël,","start":115.12,"end":118.65},{"text":"Pour que tout le monde vole vers le ciel !","start":118.65,"end":122.54},{"text":"Ses mains guérissent, son cœur apaise,","start":122.54,"end":126.15},{"text":"Chacun retrouve joie et aise,","start":126.15,"end":129.73},{"text":"C'est la féérie qu'elle offre en cadeau,","start":129.73,"end":133.37},{"text":"Un Noël serein, un monde plus beau !","start":133.37,"end":139.41},{"text":"Quand minuit sonne dans la froideur,","start":152.04,"end":155.62},{"text":"Alexandra a réchauffé les cœurs,","start":155.62,"end":159.44},{"text":"Tous peuvent ouvrir leurs cadeaux,","start":159.44,"end":162.69},{"text":"Libérés de leurs fardeaux.","start":162.69,"end":168.85},{"text":"La neige brille sous les étoiles,","start":168.85,"end":172.13},{"text":"Plus rien ne fait obstacle ni voile,","start":172.13,"end":175.82},{"text":"Grâce à elle l'esprit de Noël,","start":175.82,"end":179.56},{"text":"Règne paisible et éternel.","start":179.56,"end":185.35},{"text":"Alexandra a ce don merveilleux,","start":185.35,"end":189.1},{"text":"De guérir les âmes et rendre heureux,","start":189.1,"end":192.68},{"text":"Elle apporte la magie de Noël,","start":192.68,"end":196.11},{"text":"Pour que tout le monde vole vers le ciel !","start":196.11,"end":200.08},{"text":"Ses mains guérissent, son cœur apaise,","start":200.08,"end":203.74},{"text":"Chacun retrouve joie et aise,","start":203.74,"end":207.27},{"text":"C'est la féérie qu'elle offre en cadeau,","start":207.27,"end":210.91},{"text":"Un Noël serein, un monde plus beau !","start":210.91,"end":223.34}],"chapterTitle":"La magie de Noël d'Alexandra","effects":[{"type":"snow","enabled":true,"density":0.75,"speed":1,"size":1.2,"opacity":0.85},{"type":"halo","enabled":true,"x":50,"y":41,"radius":34,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1},{"type":"halo","enabled":true,"x":23,"y":71,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.8},{"type":"halo","enabled":true,"x":22,"y":86,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.7}],"fx2":[{"type":"shooting","enabled":true,"x":52,"y":1,"zone":13,"frequency":2.1,"speed":0.7,"size":1.8,"opacity":0.95,"color":"#fff7d6"}]},{"id":"2fc5d7bb-9f7c-4f76-86d1-05da5a13c4b3","image":"./assets/images/image_08.webp","audio":"./assets/audio/piste_06.mp3","name":"14177","textCues":[{"text":"Manu le réparateur de Noël","start":0,"end":3.61},{"text":"Quand le Père Noël a fini sa tournée,","start":6.01,"end":8.66},{"text":"Et que tous les cadeaux sont distribués,","start":8.66,"end":11.59},{"text":"Il reste toujours quelques petits soucis,","start":11.59,"end":14.5},{"text":"Un train qui déraille, une poupée qui crie !","start":14.5,"end":17.33},{"text":"C'est là que Manu entre en action,","start":17.33,"end":20.17},{"text":"Le roi de la réparation,","start":20.17,"end":22.99},{"text":"Avec sa trousse à outils en main,","start":22.99,"end":25.88},{"text":"Il répare tout jusqu'au matin !","start":25.88,"end":30.64},{"text":"Manu, Manu, le SAV de Noël,","start":30.64,"end":33.51},{"text":"Il répare les jouets, c'est exceptionnel !","start":33.51,"end":36.62},{"text":"Quand un cadeau ne marche pas bien,","start":36.62,"end":39.24},{"text":"Il arrange tout, c'est un magicien !","start":39.24,"end":42.4},{"text":"Dans la neige il court partout,","start":42.4,"end":45.21},{"text":"Pour que la joie revienne chez vous,","start":45.21,"end":48.47},{"text":"Manu rend les enfants heureux,","start":48.47,"end":51.08},{"text":"C'est le héros le plus généreux !","start":51.08,"end":54.27},{"text":"Un robot qui refuse d'avancer,","start":55.98,"end":58.76},{"text":"Une console qui ne veut pas démarrer,","start":58.76,"end":61.74},{"text":"Une trottinette avec une roue tordue,","start":61.74,"end":64.53},{"text":"Manu répare tout, il n'est jamais perdu !","start":64.53,"end":67.49},{"text":"Il sonne à la porte avec son sourire,","start":67.49,"end":70.14},{"text":"« Ne vous inquiétez pas, je vais tout réparer ! »","start":70.14,"end":72.99},{"text":"Les enfants retrouvent leur émerveillement,","start":72.99,"end":75.88},{"text":"Grâce au dévouement de Manu vraiment !","start":75.88,"end":80.78},{"text":"Manu, Manu, le SAV de Noël,","start":80.78,"end":83.58},{"text":"Il répare les jouets, c'est exceptionnel !","start":83.58,"end":86.69},{"text":"Quand un cadeau ne marche pas bien,","start":86.69,"end":89.24},{"text":"Il arrange tout, c'est un magicien !","start":89.24,"end":92.34},{"text":"Dans la neige il court partout,","start":92.34,"end":95.28},{"text":"Pour que la joie revienne chez vous,","start":95.28,"end":98.54},{"text":"Manu rend les enfants heureux,","start":98.54,"end":101.06},{"text":"C'est le héros le plus généreux !","start":101.06,"end":104.27},{"text":"Le Père Noël lui-même l'appelle,","start":118.18,"end":121.34},{"text":"« Manu, j'ai besoin de toi, mon fidèle !","start":121.34,"end":124.48},{"text":"Un train électrique est en panne là-bas,","start":124.48,"end":127.33},{"text":"Peux-tu y aller ? Je compte sur toi ! »","start":127.33,"end":130.97},{"text":"Et Manu répond toujours présent,","start":130.97,"end":134.39},{"text":"Peu importe l'heure ou le moment,","start":134.39,"end":137.09},{"text":"Car il sait que derrière chaque réparation,","start":137.09,"end":139.99},{"text":"C'est la joie d'un enfant, sa mission, sa passion !","start":139.99,"end":144.63},{"text":"Manu, Manu, le SAV de Noël,","start":144.63,"end":147.93},{"text":"Il répare les jouets, c'est exceptionnel !","start":147.93,"end":150.8},{"text":"Quand un cadeau ne marche pas bien,","start":150.8,"end":153.51},{"text":"Il arrange tout, c'est un magicien !","start":153.51,"end":156.62},{"text":"Dans la neige il court partout,","start":156.62,"end":159.47},{"text":"Pour que la joie revienne chez vous,","start":159.47,"end":162.81},{"text":"Manu rend les enfants heureux,","start":162.81,"end":165.1},{"text":"C'est le héros le plus généreux !","start":165.1,"end":169.01}],"chapterTitle":"Manu le réparateur de Noël","effects":[{"type":"snow","enabled":true,"density":0.9,"speed":1.6,"size":1.2,"opacity":0.85},{"type":"halo","enabled":true,"x":85,"y":35,"radius":39,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1}],"fx2":[]},{"id":"ff2bbd06-7399-4d00-8b07-4df677853d17","image":"./assets/images/image_09.webp","audio":"./assets/audio/piste_07.mp3","name":"7lesdessinsdenoeldedorian","textCues":[{"text":"Les dessins de Noël de Dorian","start":0,"end":7},{"text":"Dorian tient un crayon d'or,","start":11.79,"end":14.73},{"text":"Un cadeau venu d'un soir,","start":14.73,"end":17.94},{"text":"Quand il dessine sous les étoiles,","start":17.94,"end":20.55},{"text":"La magie déchire le voile.","start":20.55,"end":23.76},{"text":"Des flocons de neige apparaissent,","start":23.76,"end":26.63},{"text":"Des rennes qui volent sans cesse,","start":26.63,"end":29.78},{"text":"Un traîneau glisse dans le ciel,","start":29.78,"end":32.73},{"text":"Créant un monde éternel.","start":32.73,"end":37.24},{"text":"Avec son crayon enchanté,","start":37.24,"end":40.28},{"text":"Il dessine la féerie de Noël,","start":40.28,"end":43.5},{"text":"Chaque trait devient réalité,","start":43.5,"end":46.54},{"text":"Et les cœurs s'ouvrent au ciel.","start":46.54,"end":49.35},{"text":"La joie danse dans les yeux,","start":49.35,"end":52.08},{"text":"Les sourires illuminent les lieux,","start":52.08,"end":55.51},{"text":"C'est la magie de Dorian,","start":55.51,"end":58.84},{"text":"Qui rend ce monde si grand.","start":58.84,"end":62.58},{"text":"Sur le papier blanc et doux,","start":72.65,"end":75.43},{"text":"Il trace des histoires pour nous,","start":75.43,"end":78.62},{"text":"Des sapins brillants de mille feux,","start":78.62,"end":81.51},{"text":"Des cadeaux qui rendent heureux.","start":81.51,"end":84.63},{"text":"Les enfants s'émerveillent autour,","start":84.63,"end":87.45},{"text":"Les parents retrouvent l'amour,","start":87.45,"end":90.48},{"text":"De cette nuit si spéciale,","start":90.48,"end":93.59},{"text":"Où tout devient \"féerial\" .","start":93.59,"end":98.08},{"text":"Avec son crayon enchanté,","start":98.08,"end":101.02},{"text":"Il dessine la féerie de Noël,","start":101.02,"end":104.19},{"text":"Chaque trait devient réalité,","start":104.19,"end":107.2},{"text":"Et les cœurs s'ouvrent au ciel.","start":107.2,"end":110.03},{"text":"La joie danse dans les yeux,","start":110.03,"end":113.08},{"text":"Les sourires illuminent les lieux,","start":113.08,"end":116.07},{"text":"C'est la magie de Dorian,","start":116.07,"end":119.7},{"text":"Qui rend ce monde si grand.","start":119.7,"end":123.22},{"text":"Dans la neige qui tombe lentement,","start":167.76,"end":170.62},{"text":"Dorian dessine tendrement,","start":170.62,"end":173.8},{"text":"Un monde où règne la bonté,","start":173.8,"end":176.73},{"text":"Où personne n'est oublié.","start":176.73,"end":179.79},{"text":"Son crayon trace l'espoir,","start":179.79,"end":182.8},{"text":"La lumière dans le noir,","start":182.8,"end":185.77},{"text":"Et chaque dessin qu'il fait,","start":185.77,"end":188.86},{"text":"Rappelle ce que Noël est.","start":188.86,"end":193.49},{"text":"Avec son crayon enchanté,","start":193.49,"end":196.08},{"text":"Il dessine la féerie de Noël,","start":196.08,"end":199.31},{"text":"Chaque trait devient réalité,","start":199.31,"end":202.44},{"text":"Et les cœurs s'ouvrent au ciel.","start":202.44,"end":205.14},{"text":"La joie danse dans les yeux,","start":205.14,"end":208.13},{"text":"Les sourires illuminent les lieux,","start":208.13,"end":211.38},{"text":"C'est la magie de Dorian,","start":211.38,"end":214.85},{"text":"Qui rend ce monde si grand.","start":214.85,"end":219.06}],"chapterTitle":"Les dessins de Noël de Dorian","effects":[{"type":"snow","enabled":true,"density":0.7,"speed":1,"size":1.2,"opacity":0.85},{"type":"halo","enabled":true,"x":39,"y":76,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1},{"type":"halo","enabled":true,"x":81,"y":39,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.7}],"fx2":[{"type":"shooting","enabled":true,"x":51,"y":9,"zone":39,"frequency":1,"speed":1.1,"size":2.6,"opacity":0.95,"color":"#ffd863"},{"type":"stars","enabled":true,"count":164,"speed":0.5,"size":1.9,"opacity":0.95,"color":"#fff7d6"}]},{"id":"24a37bc1-da05-442f-94ea-e391e78bf978","image":"./assets/images/image_10.webp","audio":"./assets/audio/piste_08.mp3","name":"8papijeanclaudeasauvenoel","textCues":[{"text":"Papi Jean-Claude a sauvé Noël","start":0,"end":4.48},{"text":"C'était un soir de Noël glacé,","start":5.76,"end":9.03},{"text":"La neige tombait sans arrêter,","start":9.03,"end":12.93},{"text":"Quand Papi Jean-Claude entendit,","start":12.93,"end":16.56},{"text":"Un grand « Au secours ! » dans la nuit.","start":16.56,"end":20.79},{"text":"Il courut vers sa cheminée,","start":20.79,"end":24.62},{"text":"Et vit deux bottes coincées,","start":24.62,"end":28.51},{"text":"Le Père Noël était bloqué,","start":28.51,"end":32.61},{"text":"Rouge comme un homard grillé !","start":32.61,"end":37.35},{"text":"Oh Papi Jean-Claude, le héros du soir,","start":37.35,"end":41.2},{"text":"A sauvé Noël sans perdre espoir !","start":41.2,"end":44.79},{"text":"Il a pris le traîneau, guidé les rennes,","start":44.79,"end":48.65},{"text":"Distribué les cadeaux sans perdre haleine !","start":48.65,"end":52.87},{"text":"La légende raconte encore aujourd'hui,","start":52.87,"end":56.54},{"text":"Comment il a sauvé cette nuit,","start":56.54,"end":60.42},{"text":"Papi Jean-Claude, oh quel bonheur,","start":60.42,"end":64.31},{"text":"Le remplaçant du Père Noël livreur !","start":64.31,"end":68.67},{"text":"« Tire fort Jean-Claude, je suis coincé !","start":68.67,"end":73.1},{"text":"J'ai trop mangé de biscuits sucrés ! »","start":73.1,"end":77.01},{"text":"Avec un grand coup, il l'a sorti,","start":77.01,"end":80.82},{"text":"Couvert de suie mais bien en vie !","start":80.82,"end":84.78},{"text":"« Merci mon ami, tu m'as sauvé,","start":84.78,"end":88.34},{"text":"Mais tous ces cadeaux, qui va les porter ? »","start":88.34,"end":91.61},{"text":"Papi Jean-Claude a souri franchement,","start":91.61,"end":95.41},{"text":"« Monte dans ton traîneau, je prends les commandes maintenant ! »","start":95.41,"end":101.07},{"text":"Oh Papi Jean-Claude, le héros du soir,","start":101.07,"end":104.97},{"text":"A sauvé Noël sans perdre espoir !","start":104.97,"end":108.54},{"text":"Il a pris le traîneau, guidé les rennes,","start":108.54,"end":112.49},{"text":"Distribué les cadeaux sans perdre haleine !","start":112.49,"end":116.68},{"text":"La légende raconte encore aujourd'hui,","start":116.68,"end":120.42},{"text":"Comment il a sauvé cette nuit,","start":120.42,"end":124.15},{"text":"Papi Jean-Claude, oh quel bonheur,","start":124.15,"end":128.09},{"text":"Le remplaçant du Père Noël livreur !","start":128.09,"end":131.99},{"text":"Dans la neige il a volé toute la nuit,","start":148.25,"end":151.5},{"text":"Les rennes galopaient, quelle folie !","start":151.5,"end":155.48},{"text":"De maison en maison il déposait,","start":155.48,"end":159.68},{"text":"Tous les présents avec générosité.","start":159.68,"end":165.76},{"text":"Le Père Noël riait aux éclats,","start":165.76,"end":169.02},{"text":"« Jean-Claude, tu te débrouilles bien, ma foi ! »","start":169.02,"end":172.8},{"text":"Et depuis ce soir mémorable,","start":172.8,"end":177.26},{"text":"On raconte cette histoire incroyable.","start":177.26,"end":182.47},{"text":"Oh Papi Jean-Claude, le héros du soir,","start":182.47,"end":186.35},{"text":"A sauvé Noël sans perdre espoir !","start":186.35,"end":189.93},{"text":"Il a pris le traîneau, guidé les rennes,","start":189.93,"end":193.81},{"text":"Distribué les cadeaux sans perdre haleine !","start":193.81,"end":197.87},{"text":"La légende raconte encore aujourd'hui,","start":197.87,"end":201.74},{"text":"Comment il a sauvé cette nuit,","start":201.74,"end":205.16},{"text":"Papi Jean-Claude, oh quel bonheur,","start":205.16,"end":209.42},{"text":"Le remplaçant du Père Noël livreur !","start":209.42,"end":214}],"chapterTitle":"Papi Jean-Claude sauve Noël","effects":[{"type":"snow","enabled":true,"density":0.75,"speed":1,"size":1.2,"opacity":0.95},{"type":"halo","enabled":true,"x":17,"y":16,"radius":13,"color":"#ff0000","opacity":0.35,"pulse":true,"speed":0.5},{"type":"halo","enabled":true,"x":78,"y":65,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1}],"fx2":[]},{"id":"d6be0ab0-1a98-416e-b567-ff25c3afc7b7","image":"./assets/images/image_11.webp","audio":"./assets/audio/piste_09.mp3","name":"14178","textCues":[{"text":"Chloé une voix magique de Noël","start":0,"end":7.35},{"text":"Quand Chloé ouvre la bouche pour chanter,","start":13.5,"end":17.57},{"text":"Sa voix résonne comme un secret enchanté,","start":17.57,"end":21.29},{"text":"Les cœurs s'allègent, les âmes s'éveillent,","start":21.29,"end":24.5},{"text":"C'est un ange qui accomplit des merveilles.","start":24.5,"end":28.06},{"text":"Dans la neige qui danse doucement,","start":28.06,"end":31.6},{"text":"Elle chante pour tous les gens,","start":31.6,"end":35.04},{"text":"Son don magnifique illumine la nuit,","start":35.04,"end":38.88},{"text":"L'esprit de Noël prend vie.","start":38.88,"end":42.19},{"text":"Chloé chante, sa voix magique s'envole,","start":42.19,"end":45.79},{"text":"Elle apporte la joie, elle nous console,","start":45.79,"end":49.53},{"text":"En attendant le Père Noël qui viendra,","start":49.53,"end":53.06},{"text":"Sa mélodie réchauffe tous les cœurs ici-bas !","start":53.06,"end":56.37},{"text":"Oh Chloé, continue de chanter,","start":56.37,"end":60.05},{"text":"Ton ange intérieur fait tout briller,","start":60.05,"end":63.82},{"text":"Le bonheur résonne dans l'air glacé,","start":63.82,"end":66.96},{"text":"C'est Noël grâce à ta générosité !","start":66.96,"end":73},{"text":"Les enfants se rassemblent autour d'elle,","start":74,"end":78.25},{"text":"Attirés par cette voix si belle,","start":78.25,"end":81.65},{"text":"Même les adultes retrouvent leur sourire,","start":81.65,"end":85.1},{"text":"Oubliant leurs peines, leurs soupirs.","start":85.1,"end":88.51},{"text":"Chaque note qu'elle fait résonner,","start":88.51,"end":92.11},{"text":"Est comme un cadeau à déballer,","start":92.11,"end":95.54},{"text":"La magie de Noël se répand partout,","start":95.54,"end":98.91},{"text":"Grâce à Chloé qui chante pour nous.","start":98.91,"end":102.67},{"text":"Chloé chante, sa voix magique s'envole,","start":102.67,"end":106.34},{"text":"Elle apporte la joie, elle nous console,","start":106.34,"end":110.01},{"text":"En attendant le Père Noël qui viendra,","start":110.01,"end":113.44},{"text":"Sa mélodie réchauffe tous les cœurs ici-bas !","start":113.44,"end":116.81},{"text":"Oh Chloé, continue de chanter,","start":116.81,"end":120.48},{"text":"Ton ange intérieur fait tout briller,","start":120.48,"end":124.22},{"text":"Le bonheur résonne dans l'air glacé,","start":124.22,"end":127.45},{"text":"C'est Noël grâce à ta générosité !","start":127.45,"end":133.12},{"text":"Dans le ciel étoilé de cette nuit sacrée,","start":145.35,"end":148.73},{"text":"Sa voix monte comme une prière dorée,","start":148.73,"end":152.7},{"text":"Le Père Noël dans son traîneau sourit,","start":152.7,"end":156.08},{"text":"Car Chloé prépare les cœurs pour sa visite.","start":156.08,"end":159.94},{"text":"Elle chante la paix, elle chante l'amour,","start":159.94,"end":163.34},{"text":"L'esprit de Noël brille alentour,","start":163.34,"end":167},{"text":"Son don généreux, sa voix céleste,","start":167,"end":170.53},{"text":"Font de ce Noël un moment qui reste.","start":170.53,"end":173.86},{"text":"Chloé chante, sa voix magique s'envole,","start":173.86,"end":177.23},{"text":"Elle apporte la joie, elle nous console,","start":177.23,"end":181.12},{"text":"En attendant le Père Noël qui viendra,","start":181.12,"end":184.61},{"text":"Sa mélodie réchauffe tous les cœurs ici-bas !","start":184.61,"end":187.97},{"text":"Oh Chloé, continue de chanter,","start":187.97,"end":191.7},{"text":"Ton ange intérieur fait tout briller,","start":191.7,"end":195.36},{"text":"Le bonheur résonne dans l'air glacé,","start":195.36,"end":198.47},{"text":"C'est Noël grâce à ta générosité !","start":198.47,"end":204.5}],"chapterTitle":"Chloé une voix magique de Noël","effects":[{"type":"snow","enabled":true,"density":0.7,"speed":1,"size":1.2,"opacity":0.85},{"type":"halo","enabled":true,"x":50,"y":50,"radius":22,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":1.2},{"type":"halo","enabled":true,"x":85,"y":18,"radius":39,"color":"#ffd166","opacity":0.4,"pulse":true,"speed":1}],"fx2":[]},{"id":"0d2e57cb-cfd7-4c0f-97e5-9a3e27049e04","image":"./assets/images/image_12.webp","audio":"./assets/audio/piste_10.mp3","name":"23276","textCues":[{"text":"Le rêve de Noël de Jean-Sébastien","start":0,"end":3.65},{"text":"Quand la nuit de Noël tombe enfin,","start":6.82,"end":10.19},{"text":"Jean-Sébastien s'endort tout bien,","start":10.19,"end":13.99},{"text":"Dans ses rêves il s'envole loin,","start":13.99,"end":17.61},{"text":"Vers un monde féérique et serein.","start":17.61,"end":21.07},{"text":"La neige brille sous la lune d'argent,","start":21.07,"end":24.32},{"text":"Il se sent différent maintenant,","start":24.32,"end":28.32},{"text":"Une barbe blanche pousse sur son menton,","start":28.32,"end":31.48},{"text":"Un costume rouge, c'est la transformation !","start":31.48,"end":36.86},{"text":"Jean-Sébastien devient Papa Noël,","start":36.86,"end":40.56},{"text":"Dans ses songes magiques et éternels !","start":40.56,"end":44.34},{"text":"Il monte dans le traîneau qui s'élance,","start":44.34,"end":47.95},{"text":"Les rennes galopent dans la cadence !","start":47.95,"end":51.29},{"text":"Ho ho ho ! Il distribue les cadeaux,","start":51.29,"end":54.82},{"text":"Volant par-dessus les toits et les hameaux,","start":54.82,"end":58.3},{"text":"La féérie de Noël prend vie cette nuit,","start":58.3,"end":61.64},{"text":"Jean-Sébastien vit son plus beau rêve accompli !","start":61.64,"end":67.85},{"text":"À travers les nuages cotonneux,","start":67.85,"end":71.29},{"text":"Il voyage léger et heureux,","start":71.29,"end":74.88},{"text":"Visitant chaque maison endormie,","start":74.88,"end":78.54},{"text":"Apportant la magie dans la nuit.","start":78.54,"end":82.17},{"text":"Les étoiles scintillent sur son passage,","start":82.17,"end":85.77},{"text":"Les enfants dorment sans faire rage,","start":85.77,"end":89.24},{"text":"Il dépose les présents avec soin,","start":89.24,"end":92.4},{"text":"Accomplissant sa mission sans témoin.","start":92.4,"end":97.7},{"text":"Jean-Sébastien devient Papa Noël,","start":97.7,"end":101.4},{"text":"Dans ses songes magiques et éternels !","start":101.4,"end":105.09},{"text":"Il monte dans le traîneau qui s'élance,","start":105.09,"end":108.85},{"text":"Les rennes galopent dans la cadence !","start":108.85,"end":112.09},{"text":"Ho ho ho ! Il distribue les cadeaux,","start":112.09,"end":115.58},{"text":"Volant par-dessus les toits et les hameaux,","start":115.58,"end":119.09},{"text":"La féérie de Noël prend vie cette nuit,","start":119.09,"end":122.5},{"text":"Jean-Sébastien vit son plus beau rêve accompli !","start":122.5,"end":127.73},{"text":"Quand l'aube commence à pointer,","start":133.76,"end":137.46},{"text":"Jean-Sébastien doit rentrer,","start":137.46,"end":141.04},{"text":"Son rêve doucement s'estompe là,","start":141.04,"end":144.44},{"text":"Il ouvre les yeux, le matin est déjà là.","start":144.44,"end":148.44},{"text":"Il se lève avec un sourire tendre,","start":148.44,"end":151.57},{"text":"Va réveiller ceux qu'il aime sans attendre,","start":151.57,"end":155.33},{"text":"Son épouse et sa fille endormies,","start":155.33,"end":158.57},{"text":"« C'est Noël, venez, la magie commence ici ! »","start":158.57,"end":164.46},{"text":"Ensemble ils descendent main dans la main,","start":164.46,"end":167.89},{"text":"Vers le sapin qui brille au matin,","start":167.89,"end":171.74},{"text":"Les cadeaux les attendent en silence,","start":171.74,"end":174.04},{"text":"C'est le début des fêtes, de la douce présence.","start":174.04,"end":178},{"text":"Jean-Sébastien a vécu son rêve merveilleux,","start":178,"end":182.77},{"text":"Mais le vrai bonheur est dans leurs yeux,","start":182.77,"end":186.34},{"text":"Sa famille réunie ce matin de Noël,","start":186.34,"end":189.5},{"text":"C'est la plus belle des féeries éternelles.","start":189.5,"end":195.26},{"text":"Les rires résonnent, les cœurs sont légers,","start":195.26,"end":198.14},{"text":"Profiter ensemble, c'est le cadeau parfait,","start":198.14,"end":201.69},{"text":"La magie de Noël brille dans leur foyer,","start":201.69,"end":204.95},{"text":"Jean-Sébastien sait que c'est ça, aimer.","start":204.95,"end":210.82}],"chapterTitle":"Le rêve de Noël de Jean-Sébastien","effects":[{"type":"snow","enabled":true,"density":0.9,"speed":2.8,"size":1.2,"opacity":0.85}],"fx2":[{"type":"stars","enabled":true,"count":123,"speed":0.7,"size":2.5,"opacity":0.95,"color":"#fff7d6"}]},{"id":"95c28bb0-8be1-47c0-ab81-c2a4959fa70d","image":"./assets/images/image_13.webp","audio":"./assets/audio/piste_11.mp3","name":"23270","textCues":[{"text":"Tout premier Noël","start":0,"end":5.53},{"text":"Petit Valentin est arrivé il y a peu,","start":6.56,"end":13.18},{"text":"Ses yeux découvrent le monde merveilleux,","start":13.18,"end":19.35},{"text":"C'est son tout premier Noël qui arrive,","start":19.35,"end":24.78},{"text":"Dans les bras de ses parents, la joie vive.","start":24.78,"end":31.46},{"text":"La neige tombe doucement dehors,","start":31.46,"end":38.83},{"text":"Comme un manteau de rêves en or,","start":38.83,"end":44.6},{"text":"Le sapin brille de mille lumières,","start":44.6,"end":50.1},{"text":"Pour accueillir ce moment sincère.","start":50.1,"end":56.71},{"text":"Premier Noël de Valentin,","start":56.71,"end":60.12},{"text":"Tout petit ange du matin,","start":60.12,"end":63.56},{"text":"Ses parents le bercent tendrement,","start":63.56,"end":66.59},{"text":"Dans cette féérie du moment.","start":66.59,"end":69.65},{"text":"Papa Noël veille sur lui,","start":69.65,"end":72.88},{"text":"Les rennes dansent dans la nuit,","start":72.88,"end":75.72},{"text":"Le traîneau glisse dans le ciel étoilé,","start":75.72,"end":80.08},{"text":"Pour ce bébé né quelques mois passés.","start":80.08,"end":85.59},{"text":"Dans ses yeux brillent les étoiles,","start":90.11,"end":95.82},{"text":"Il ne comprend pas encore ce voile,","start":95.82,"end":102.02},{"text":"De magie qui entoure cette nuit,","start":102.02,"end":107.77},{"text":"Mais il sent l'amour infini.","start":107.77,"end":115.02},{"text":"Ses parents le regardent avec émoi,","start":115.02,"end":122.13},{"text":"C'est leur plus beau cadeau à eux,","start":122.13,"end":127.85},{"text":"Ce petit être entre leurs doigts,","start":127.85,"end":133.78},{"text":"Qui rend ce Noël merveilleux.","start":133.78,"end":140.53},{"text":"Premier Noël de Valentin,","start":140.53,"end":144.24},{"text":"Tout petit ange du matin,","start":144.24,"end":147},{"text":"Ses parents le bercent tendrement,","start":147,"end":150.35},{"text":"Dans cette féérie du moment.","start":150.35,"end":153.51},{"text":"Papa Noël veille sur lui,","start":153.51,"end":156.78},{"text":"Les rennes dansent dans la nuit,","start":156.78,"end":159.66},{"text":"Le traîneau glisse dans le ciel étoilé,","start":159.66,"end":163.9},{"text":"Pour ce bébé né quelques mois passés.","start":163.9,"end":169.48},{"text":"Un doux présent sous le sapin l'attend,","start":198.92,"end":205.46},{"text":"Mais le plus beau cadeau vraiment,","start":205.46,"end":211.22},{"text":"C'est l'amour qui remplit la maison,","start":211.22,"end":216.91},{"text":"Cette chaleur, cette douce chanson.","start":216.91,"end":223.66},{"text":"Valentin dort paisiblement blotti,","start":223.66,"end":229.9},{"text":"Bercé par la magie de la nuit,","start":229.9,"end":237.1},{"text":"Son premier Noël restera gravé,","start":237.1,"end":243.27},{"text":"Dans le cœur de ceux qui l'ont tant aimé.","start":243.27,"end":250.25},{"text":"Premier Noël de Valentin,","start":250.25,"end":253.37},{"text":"Tout petit ange du matin,","start":253.37,"end":256.53},{"text":"Ses parents le bercent tendrement,","start":256.53,"end":260.01},{"text":"Dans cette féérie du moment.","start":260.01,"end":263.01},{"text":"Papa Noël veille sur lui,","start":263.01,"end":266.28},{"text":"Les rennes dansent dans la nuit,","start":266.28,"end":269.57},{"text":"Le traîneau glisse dans le ciel étoilé,","start":269.57,"end":273.36},{"text":"Pour ce bébé né quelques mois passés.","start":273.36,"end":279.1}],"chapterTitle":"Tout premier Noël","effects":[{"type":"snow","enabled":true,"density":0.75,"speed":1,"size":1.2,"opacity":0.85}],"fx2":[{"type":"shooting","enabled":true,"x":31,"y":2,"zone":21,"frequency":1.2,"speed":0.7,"size":2.4,"opacity":0.95,"color":"#ffd24d"}]},{"id":"0888ec00-7875-46e0-9900-395d0bba5190","image":"./assets/images/image_14.webp","audio":"./assets/audio/piste_12.mp3","name":"23279","textCues":[{"text":"Les décorations de Noël de tonton Jacques","start":0,"end":11.02},{"text":"Tonton Jacques adore décorer son appart',","start":11.5,"end":16.75},{"text":"Des guirlandes, des lumières de toutes parts,","start":16.75,"end":21.27},{"text":"Des santons alignés sur l'étagère,","start":21.27,"end":26.06},{"text":"Un petit sapin qui brille et qui éclaire.","start":26.06,"end":31.1},{"text":"Mais ce qu'il ne sait pas, ce cher Jacques,","start":31.1,"end":35.34},{"text":"C'est que la nuit, sans une attaque,","start":35.34,"end":40.53},{"text":"Ses décorations prennent vie pour de vrai,","start":40.53,"end":45.34},{"text":"Et la magie commence, c'est leur secret !","start":45.34,"end":50.35},{"text":"Chez Tonton Jacques quand la nuit tombe,","start":50.35,"end":52.71},{"text":"Les décorations sortent de l'ombre !","start":52.71,"end":55.05},{"text":"Les santons descendent pour s'amuser,","start":55.05,"end":57.64},{"text":"Dans le salon ils vont tous danser !","start":57.64,"end":59.91},{"text":"Les rennes du traîneau miniature galopent partout,","start":59.91,"end":62.31},{"text":"Le Père Noël fait des cabrioles, c'est fou !","start":62.31,"end":67},{"text":"Dans l'appartement la féérie prend vie,","start":67,"end":69.61},{"text":"Tonton Jacques dort, il ne sait rien de tout ça ici !","start":69.61,"end":73.81},{"text":"Les guirlandes s'enroulent comme des serpents,","start":73.81,"end":79.44},{"text":"Les boules de Noël brillent en chantant,","start":79.44,"end":84.06},{"text":"Les cadeaux sous le sapin se promènent,","start":84.06,"end":88.47},{"text":"La crèche s'anime sur l'étagère en scène !","start":88.47,"end":93.5},{"text":"Les santons organisent un grand bal,","start":93.5,"end":98.28},{"text":"Dans le salon devenu musical,","start":98.28,"end":103.21},{"text":"Le Père Noël descend de sa décoration,","start":103.21,"end":107.89},{"text":"Pour diriger cette folle célébration !","start":107.89,"end":112.95},{"text":"Chez Tonton Jacques quand la nuit tombe,","start":112.95,"end":115.31},{"text":"Les décorations sortent de l'ombre !","start":115.31,"end":117.7},{"text":"Les santons descendent pour s'amuser,","start":117.7,"end":120},{"text":"Dans le salon ils vont tous danser !","start":120,"end":122.34},{"text":"Les rennes du traîneau miniature galopent partout,","start":122.34,"end":124.64},{"text":"Le Père Noël fait des cabrioles, c'est fou !","start":124.64,"end":129.71},{"text":"Dans l'appartement la féérie prend vie,","start":129.71,"end":132.06},{"text":"Tonton Jacques dort, il ne sait rien de tout ça ici !","start":132.06,"end":136.2},{"text":"Mais au petit matin quand le soleil se lève,","start":155.41,"end":160.56},{"text":"Tout redevient calme comme dans un rêve,","start":160.56,"end":165.71},{"text":"Les santons reprennent leur place figée,","start":165.71,"end":169.99},{"text":"Sur l'étagère tout est bien rangé.","start":169.99,"end":175.12},{"text":"Tonton Jacques se lève et regarde surpris,","start":175.12,"end":180.06},{"text":"« Tiens, mes décos ont bougé cette nuit ? »","start":180.06,"end":184.75},{"text":"Il sourit en pensant que c'est son imagination,","start":184.75,"end":189.35},{"text":"Mais nous on connaît la vraie explication !","start":189.35,"end":194.49},{"text":"Chez Tonton Jacques quand la nuit tombe,","start":194.49,"end":196.85},{"text":"Les décorations sortent de l'ombre !","start":196.85,"end":199.28},{"text":"Les santons descendent pour s'amuser,","start":199.28,"end":201.52},{"text":"Dans le salon ils vont tous danser !","start":201.52,"end":203.91},{"text":"Les rennes du traîneau miniature galopent partout,","start":203.91,"end":206.35},{"text":"Le Père Noël fait des cabrioles, c'est fou !","start":206.35,"end":211.31},{"text":"Dans l'appartement la féérie prend vie,","start":211.31,"end":213.48},{"text":"Tonton Jacques dort, il ne sait rien de tout ça ici !","start":213.48,"end":218.15}],"chapterTitle":"Les décorations de Noël de tonton Jacques","effects":[{"type":"halo","enabled":true,"x":90,"y":25,"radius":36,"color":"#ffd166","opacity":0.55,"pulse":true,"speed":0.8},{"type":"sparkles","enabled":true,"count":108,"speed":1,"size":1.7,"opacity":0.9}],"fx2":[{"type":"bubbles","enabled":true,"density":0.55,"speed":0.9,"size":1.4,"opacity":0.75}]}],"globalAudio":null,"chapterMarks":null,"textCues":[]};
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+    const ICON_PLAY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"></path></svg>`;
+    const ICON_PAUSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"></path></svg>`;
+
+    const audioEl = $('#audioPlayer');
+    const viewport = $('#pageViewport');
+    const pageTransform = $('#pageTransform');
+
+    const TEXT_SETTINGS_KEY = 'flipbook-standalone-text-settings';
+
+    const player = {
+      book: BOOK_DATA,
+      index: 0,
+      started: false,
+      autoMode: false,
+      isTurning: false,
+      autoTimer: null,
+      idleTimer: null,
+      mode: 'pages',
+      chapters: [],
+      overrideIndex: null,
+      syncCues: [],
+      syncTextEnabled: true,
+      textMode: 'subtitle',
+      scrollActiveIndex: null
+    };
+
+    const view = {
+      scale: 1,
+      x: 0,
+      y: 0
+    };
+
+    const pointers = new Map();
+    let gesture = null;
+    let lastTap = 0;
+
+    function normalizeTextCue(cue) {
+      if (cue == null) return null;
+
+      if (typeof cue === 'string') {
+        return { text: cue, start: null, end: null };
+      }
+
+      if (typeof cue !== 'object') return null;
+
+      const text = cue.text ?? cue.line ?? cue.lyric ?? cue.caption ?? cue.value ?? '';
+      const start = parseFloat(cue.start ?? cue.begin ?? cue.from ?? cue.time);
+      const end = parseFloat(cue.end ?? cue.to ?? cue.stop);
+
+      if (!String(text || '').trim()) return null;
+
+      return {
+        text: String(text),
+        start: Number.isFinite(start) ? start : null,
+        end: Number.isFinite(end) ? end : null
+      };
+    }
+
+    function normalizeTextCues(cues) {
+      if (!Array.isArray(cues)) return [];
+      return cues.map(item => normalizeTextCue(item)).filter(Boolean);
+    }
+
+    function buildChapters(book) {
+      if (!book?.globalAudio || !Array.isArray(book.chapterMarks)) return [];
+
+      return book.pages
+        .map((page, index) => ({
+          index,
+          start: parseFloat(book.chapterMarks[index])
+        }))
+        .filter(chapter => Number.isFinite(chapter.start))
+        .sort((a, b) => a.start - b.start);
+    }
+
+    function getChapterStart(index) {
+      const value = parseFloat(player.book?.chapterMarks?.[index]);
+      return Number.isFinite(value) ? value : null;
+    }
+
+    function loadTextSettings() {
+      const settings = {
+        enabled: true,
+        mode: 'subtitle',
+        size: 'large'
+      };
+
+      try {
+        const raw = localStorage.getItem(TEXT_SETTINGS_KEY);
+        if (raw) {
+          Object.assign(settings, JSON.parse(raw));
+        }
+      } catch (error) {
+        // Ignoré.
+      }
+
+      return settings;
+    }
+
+    function saveTextSettings(settings) {
+      try {
+        localStorage.setItem(TEXT_SETTINGS_KEY, JSON.stringify(settings));
+      } catch (error) {
+        // Ignoré.
+      }
+    }
+
+    function getCurrentTextSettings() {
+      return {
+        enabled: !!player.syncTextEnabled,
+        mode: player.textMode === 'scroll' ? 'scroll' : 'subtitle',
+        size: document.body.dataset.textSize || 'large'
+      };
+    }
+
+    function updateSettingsUI() {
+      const modeSelect = $('#textModeSelect');
+      const sizeSelect = $('#textSizeSelect');
+      const enabledCheckbox = $('#syncTextEnabledCheckbox');
+
+      if (modeSelect) modeSelect.value = player.textMode;
+      if (sizeSelect) sizeSelect.value = document.body.dataset.textSize || 'large';
+      if (enabledCheckbox) enabledCheckbox.checked = !!player.syncTextEnabled;
+    }
+
+    function applyTextSettings(settings) {
+      player.syncTextEnabled = !!settings.enabled;
+      player.textMode = settings.mode === 'scroll' ? 'scroll' : 'subtitle';
+      document.body.dataset.textSize = settings.size || 'large';
+
+      const syncTextButton = $('#syncTextBtn');
+      if (syncTextButton) {
+        syncTextButton.classList.toggle('active', player.syncTextEnabled);
+      }
+
+      updateSettingsUI();
+      saveTextSettings(settings);
+      forceRefreshSyncText();
+    }
+
+    function buildSyncScroll() {
+      const content = $('#syncScrollContent');
+      if (!content) return;
+
+      content.innerHTML = '';
+
+      player.syncCues.forEach((cue) => {
+        const item = document.createElement('div');
+        item.className = 'syncScrollItem';
+        item.textContent = cue.text;
+        content.appendChild(item);
+      });
+
+      player.scrollActiveIndex = null;
+    }
+
+    function forceRefreshSyncText() {
+      player.scrollActiveIndex = null;
+      buildSyncScroll();
+      updateSyncText(audioEl.currentTime || 0);
+    }
+
+    function buildCurrentSyncCues() {
+      if (!player.book) {
+        player.syncCues = [];
+        buildSyncScroll();
+        return;
+      }
+
+      let cues = [];
+
+      if (player.mode === 'global') {
+        if (!player.book.globalAudio) {
+          cues = [];
+        } else {
+          cues = normalizeTextCues(player.book.textCues);
+        }
+      } else {
+        const page = player.book.pages?.[player.index];
+        if (!page?.audio) {
+          cues = [];
+        } else {
+          cues = normalizeTextCues(page?.textCues);
+        }
+      }
+
+      player.syncCues = cues
+        .filter(cue => Number.isFinite(cue.start))
+        .sort((a, b) => a.start - b.start);
+
+      player.scrollActiveIndex = null;
+      buildSyncScroll();
+    }
+
+    function getActiveSyncCueIndex(currentTime) {
+      for (let i = 0; i < player.syncCues.length; i++) {
+        const cue = player.syncCues[i];
+
+        const end = Number.isFinite(cue.end)
+          ? cue.end
+          : (player.syncCues[i + 1]?.start ?? Infinity);
+
+        if (currentTime >= cue.start && currentTime < end) {
+          return i;
+        }
+      }
+
+      return -1;
+    }
+
+    function updateScrollActive(activeIndex) {
+      const overlay = $('#syncScrollOverlay');
+      const content = $('#syncScrollContent');
+
+      if (!overlay || !content) return;
+
+      if (content.childElementCount !== player.syncCues.length) {
+        buildSyncScroll();
+      }
+
+      const items = Array.from(content.children);
+
+      items.forEach((item, index) => {
+        item.classList.toggle('active', index === activeIndex);
+      });
+
+      if (activeIndex === player.scrollActiveIndex) return;
+
+      player.scrollActiveIndex = activeIndex;
+
+      requestAnimationFrame(() => {
+        const item = items[activeIndex];
+        if (!item) return;
+
+        const overlayCenter = overlay.clientHeight / 2;
+        const itemCenter = item.offsetTop + item.offsetHeight / 2;
+
+        content.style.transform = 'translateY(' + (overlayCenter - itemCenter) + 'px)';
+      });
+    }
+
+    function updateSyncText(currentTime) {
+      const subtitleOverlay = $('#syncTextOverlay');
+      const subtitleBox = $('#syncTextBox');
+      const scrollOverlay = $('#syncScrollOverlay');
+
+      if (!subtitleOverlay || !subtitleBox) return;
+
+      if (!player.syncTextEnabled || !player.started || !player.syncCues.length) {
+        subtitleOverlay.classList.remove('visible');
+        subtitleBox.textContent = '';
+        if (scrollOverlay) scrollOverlay.classList.remove('visible');
+        return;
+      }
+
+      const activeIndex = getActiveSyncCueIndex(currentTime);
+
+      if (player.textMode === 'scroll') {
+        subtitleOverlay.classList.remove('visible');
+        subtitleBox.textContent = '';
+
+        if (!scrollOverlay) return;
+
+        if (activeIndex === -1) {
+          scrollOverlay.classList.remove('visible');
+          return;
+        }
+
+        updateScrollActive(activeIndex);
+        scrollOverlay.classList.add('visible');
+      } else {
+        if (scrollOverlay) scrollOverlay.classList.remove('visible');
+
+        if (activeIndex === -1) {
+          subtitleOverlay.classList.remove('visible');
+          subtitleBox.textContent = '';
+          return;
+        }
+
+        subtitleBox.textContent = player.syncCues[activeIndex].text;
+        subtitleOverlay.classList.add('visible');
+      }
+    }
+
+    function toggleSyncText() {
+      const settings = getCurrentTextSettings();
+      settings.enabled = !settings.enabled;
+      applyTextSettings(settings);
+    }
+
+    function toggleTextSettings() {
+      const overlay = $('#textSettingsOverlay');
+      if (!overlay) return;
+
+      if (overlay.classList.contains('visible')) {
+        closeTextSettings();
+      } else {
+        updateSettingsUI();
+        overlay.classList.add('visible');
+      }
+    }
+
+    function closeTextSettings() {
+      const overlay = $('#textSettingsOverlay');
+      if (overlay) {
+        overlay.classList.remove('visible');
+      }
+    }
+
+    function clearAutoTimer() {
+      if (player.autoTimer) {
+        clearTimeout(player.autoTimer);
+        player.autoTimer = null;
+      }
+      updatePlayBtn();
+    }
+
+    function stopAudioForTurn() {
+      audioEl.pause();
+      audioEl.onended = null;
+      audioEl.ontimeupdate = null;
+
+      try {
+        audioEl.removeAttribute('src');
+        audioEl.load();
+      } catch (error) {
+        // Ignoré
+      }
+    }
+
+    function updatePlayBtn() {
+      const button = $('#playPauseBtn');
+      if (!button) return;
+
+      let active = false;
+
+      if (player.mode === 'global') {
+        active = !audioEl.paused && !audioEl.ended;
+      } else {
+        const page = player.book?.pages?.[player.index];
+
+        if (page?.audio) {
+          active = !audioEl.paused && !audioEl.ended;
+        } else {
+          active = !!player.autoTimer && player.autoMode;
+        }
+      }
+
+      button.innerHTML = active ? ICON_PAUSE : ICON_PLAY;
+      button.setAttribute('aria-label', active ? 'Pause' : 'Lecture');
+    }
+
+    function applyView(animate = false) {
+      pageTransform.style.transition = animate ? 'transform .22s ease' : 'none';
+      pageTransform.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+      $('#zoomResetBtn').disabled = view.scale === 1 && view.x === 0 && view.y === 0;
+    }
+
+    function resetZoom() {
+      view.scale = 1;
+      view.x = 0;
+      view.y = 0;
+      applyView(true);
+    }
+
+    function zoomTo(scale) {
+      view.scale = clamp(scale, 1, 4);
+      if (view.scale === 1) {
+        view.x = 0;
+        view.y = 0;
+      }
+      applyView(true);
+    }
+
+    function zoomBy(factor) {
+      zoomTo(view.scale * factor);
+      showHud();
+    }
+
+    function renderPageImmediate() {
+      const page = player.book?.pages?.[player.index];
+      if (page?.image) {
+        $('#pageImage').src = page.image;
+      }
+      resetZoom();
+    }
+
+    function showHud() {
+      if (!player.started) return;
+
+      $$('#playerScreen .hud').forEach(hud => hud.classList.add('visible'));
+      clearTimeout(player.idleTimer);
+
+      player.idleTimer = setTimeout(() => {
+        $$('#playerScreen .hud').forEach(hud => hud.classList.remove('visible'));
+      }, 4500);
+    }
+
+    function hideHud() {
+      $$('#playerScreen .hud').forEach(hud => hud.classList.remove('visible'));
+      clearTimeout(player.idleTimer);
+    }
+
+    function unlockAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          if (!window.__flipbookAudioCtx) {
+            window.__flipbookAudioCtx = new AudioContextClass();
+          }
+          window.__flipbookAudioCtx.resume().catch(() => {});
+        }
+      } catch (error) {
+        console.warn(error);
+      }
+
+      try {
+        audioEl.muted = false;
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+
+    function isFullscreen() {
+      return !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.msFullscreenElement
+      );
+    }
+
+    function enterFullscreen() {
+      const element = document.documentElement;
+
+      const requestFunction =
+        element.requestFullscreen ||
+        element.webkitRequestFullscreen ||
+        element.msRequestFullscreen;
+
+      if (!requestFunction) return;
+
+      try {
+        const promise = requestFunction.call(element);
+        if (promise && promise.catch) {
+          promise.catch(() => {});
+        }
+      } catch (error) {
+        // Ignoré.
+      }
+    }
+
+    function exitFullscreen() {
+      if (!isFullscreen()) return;
+
+      const exitFunction =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.msExitFullscreen;
+
+      if (!exitFunction) return;
+
+      try {
+        const promise = exitFunction.call(document);
+        if (promise && promise.catch) {
+          promise.catch(() => {});
+        }
+      } catch (error) {
+        // Ignoré.
+      }
+    }
+
+    function toggleFullscreen() {
+      if (isFullscreen()) {
+        exitFullscreen();
+      } else {
+        enterFullscreen();
+      }
+    }
+
+    function exitReader() {
+      clearAutoTimer();
+      stopAudioForTurn();
+      closeChapterMenu();
+      closeTextSettings();
+
+      player.started = false;
+
+      hideHud();
+
+      const subtitleOverlay = $('#syncTextOverlay');
+      const scrollOverlay = $('#syncScrollOverlay');
+
+      if (subtitleOverlay) subtitleOverlay.classList.remove('visible');
+      if (scrollOverlay) scrollOverlay.classList.remove('visible');
+
+      $('#endOverlay').classList.add('hidden');
+      $('#startOverlay').classList.remove('hidden');
+      $('#startOverlayTitle').textContent = player.book.title || 'Ce livre';
+
+      try {
+        window.close();
+      } catch (error) {
+        // Ignoré.
+      }
+
+      setTimeout(() => {
+        try {
+          window.close();
+        } catch (error) {
+          // Ignoré.
+        }
+      }, 200);
+    }
+
+    function startPlayback() {
+      unlockAudio();
+
+      player.started = true;
+      player.autoMode = true;
+      player.overrideIndex = null;
+
+      $('#startOverlay').classList.add('hidden');
+
+      renderPageImmediate();
+      buildCurrentSyncCues();
+      updateSyncText(0);
+
+      if (player.mode === 'global') {
+        audioEl.src = player.book.globalAudio;
+        audioEl.ontimeupdate = onGlobalTimeUpdate;
+        audioEl.onended = () => showEnd();
+        audioEl.currentTime = 0;
+        audioEl.play().catch(error => console.warn(error));
+      } else {
+        playCurrentPage();
+      }
+
+      showHud();
+      enterFullscreen();
+      updatePlayBtn();
+    }
+
+    function restartPlayback() {
+      player.index = 0;
+      player.overrideIndex = null;
+      renderPageImmediate();
+      buildCurrentSyncCues();
+      updateSyncText(0);
+
+      if (player.mode === 'global') {
+        audioEl.src = player.book.globalAudio;
+        audioEl.ontimeupdate = onGlobalTimeUpdate;
+        audioEl.onended = () => showEnd();
+        audioEl.currentTime = 0;
+        audioEl.play().catch(error => console.warn(error));
+      } else {
+        player.autoMode = true;
+        playCurrentPage();
+      }
+
+      showHud();
+      updatePlayBtn();
+    }
+
+    function playCurrentPage() {
+      clearAutoTimer();
+
+      const page = player.book?.pages?.[player.index];
+      if (!page) return;
+
+      buildCurrentSyncCues();
+      updateSyncText(audioEl.currentTime || 0);
+
+      if (page.image) {
+        $('#pageImage').src = page.image;
+      }
+
+      resetZoom();
+
+      audioEl.ontimeupdate = () => {
+        updateSyncText(audioEl.currentTime);
+      };
+
+      if (page.audio) {
+        audioEl.src = page.audio;
+        audioEl.currentTime = 0;
+
+        audioEl.onended = () => {
+          if (player.autoMode) nextPage(true);
+        };
+
+        audioEl.play().catch(error => {
+          console.warn(error);
+        });
+      } else {
+        audioEl.pause();
+        audioEl.onended = null;
+
+        try {
+          audioEl.removeAttribute('src');
+          audioEl.load();
+        } catch (error) {
+          // Ignoré
+        }
+
+        if (player.autoMode) {
+          player.autoTimer = setTimeout(() => {
+            nextPage(true);
+          }, 5000);
+        }
+      }
+
+      updatePlayBtn();
+    }
+
+    function goToPage(index, direction) {
+      if (!player.book || player.isTurning) return;
+
+      const maxIndex = player.book.pages.length - 1;
+      index = clamp(index, 0, maxIndex);
+
+      if (index === player.index) return;
+
+      clearAutoTimer();
+      stopAudioForTurn();
+
+      player.index = index;
+      buildCurrentSyncCues();
+      updateSyncText(audioEl.currentTime || 0);
+
+      player.isTurning = true;
+
+      setTimeout(() => {
+        player.isTurning = false;
+        playCurrentPage();
+        showHud();
+      }, 100);
+    }
+
+    function globalTurnToPage(index, direction, seek = false, manual = false) {
+      if (!player.book || player.isTurning) return;
+
+      const maxIndex = player.book.pages.length - 1;
+      index = clamp(index, 0, maxIndex);
+
+      if (index === player.index) return;
+
+      const dir = direction ?? (index > player.index ? 1 : -1);
+
+      if (manual) {
+        player.overrideIndex = index;
+      }
+
+      player.index = index;
+      renderPageImmediate();
+      updateSyncText(audioEl.currentTime || 0);
+
+      player.isTurning = true;
+
+      setTimeout(() => {
+        player.isTurning = false;
+        showHud();
+      }, 100);
+
+      if (seek) {
+        const start = getChapterStart(index);
+        if (start !== null) {
+          audioEl.currentTime = start;
+        }
+      }
+
+      updatePlayBtn();
+    }
+
+    function onGlobalTimeUpdate() {
+      if (!player.started || player.isTurning || !player.chapters.length) return;
+
+      updateSyncText(audioEl.currentTime);
+
+      if (player.overrideIndex !== null) {
+        const nextChapter = player.chapters.find(chapter => chapter.index > player.overrideIndex);
+        if (nextChapter && audioEl.currentTime >= nextChapter.start) {
+          player.overrideIndex = null;
+        } else {
+          return;
+        }
+      }
+
+      const currentTime = audioEl.currentTime;
+      let targetIndex = player.chapters[0]?.index ?? 0;
+
+      for (const chapter of player.chapters) {
+        if (currentTime >= chapter.start) {
+          targetIndex = chapter.index;
+        } else {
+          break;
+        }
+      }
+
+      if (targetIndex !== player.index) {
+        const direction = targetIndex > player.index ? 1 : -1;
+        globalTurnToPage(targetIndex, direction, false, false);
+      }
+
+      updatePlayBtn();
+    }
+
+    function nextPage(fromAuto = false) {
+      if (!player.book) return;
+
+      if (player.mode === 'global') {
+        if (player.index < player.book.pages.length - 1) {
+          globalTurnToPage(player.index + 1, 1, true, true);
+        } else {
+          showEnd();
+        }
+        return;
+      }
+
+      if (player.index >= player.book.pages.length - 1) {
+        if (fromAuto || player.autoMode) {
+          showEnd();
+        }
+        return;
+      }
+
+      goToPage(player.index + 1, 1);
+    }
+
+    function prevPage() {
+      if (!player.book) return;
+
+      if (player.mode === 'global') {
+        if (player.index > 0) {
+          globalTurnToPage(player.index - 1, -1, true, true);
+        }
+        return;
+      }
+
+      if (player.index > 0) {
+        goToPage(player.index - 1, -1);
+      }
+    }
+
+    function togglePlayPause() {
+      const page = player.book?.pages?.[player.index];
+      if (!page) return;
+
+      if (player.mode === 'global') {
+        if (!audioEl.src) return;
+
+        if (audioEl.paused || audioEl.ended) {
+          if (audioEl.ended) audioEl.currentTime = 0;
+          audioEl.play().catch(() => {});
+        } else {
+          audioEl.pause();
+        }
+
+        updatePlayBtn();
+        return;
+      }
+
+      if (page.audio) {
+        if (audioEl.paused || audioEl.ended) {
+          if (audioEl.ended) audioEl.currentTime = 0;
+          player.autoMode = true;
+          audioEl.play().catch(() => {});
+        } else {
+          audioEl.pause();
+          player.autoMode = false;
+          clearAutoTimer();
+        }
+      } else {
+        if (player.autoTimer) {
+          clearAutoTimer();
+          player.autoMode = false;
+        } else {
+          player.autoMode = true;
+          playCurrentPage();
+        }
+      }
+
+      updatePlayBtn();
+    }
+
+    function showEnd() {
+      clearAutoTimer();
+      stopAudioForTurn();
+
+      const subtitleOverlay = $('#syncTextOverlay');
+      const scrollOverlay = $('#syncScrollOverlay');
+
+      if (subtitleOverlay) subtitleOverlay.classList.remove('visible');
+      if (scrollOverlay) scrollOverlay.classList.remove('visible');
+
+      $('#endOverlay').classList.remove('hidden');
+    }
+
+    function formatMenuTime(value) {
+      if (!Number.isFinite(value)) return '';
+
+      const totalSeconds = Math.max(0, Math.floor(value));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+
+      return `${minutes}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function getChapterLabel(page, index) {
+      const title = String(page?.chapterTitle || '').trim();
+      return title || `Page ${index + 1}`;
+    }
+
+    function buildChapterMenu() {
+      const list = $('#chapterMenuList');
+      if (!list) return;
+
+      list.innerHTML = '';
+
+      if (!player.book.pages.length) {
+        list.innerHTML = '<p style="color: rgba(255, 255, 255, .75);">Aucun chapitre disponible.</p>';
+        return;
+      }
+
+      player.book.pages.forEach((page, index) => {
+        const button = document.createElement('button');
+        button.className = 'chapterMenuItem';
+
+        if (index === player.index) {
+          button.classList.add('active');
+        }
+
+        const image = document.createElement('img');
+        image.src = page.image;
+        image.alt = '';
+
+        const label = document.createElement('span');
+        label.textContent = getChapterLabel(page, index);
+
+        button.appendChild(image);
+        button.appendChild(label);
+
+        if (player.mode === 'global') {
+          const start = getChapterStart(index);
+
+          if (Number.isFinite(start)) {
+            const time = document.createElement('span');
+            time.className = 'chapterMenuTime';
+            time.textContent = formatMenuTime(start);
+            button.appendChild(time);
+          }
+        }
+
+        button.addEventListener('click', () => {
+          jumpToChapter(index);
+          closeChapterMenu();
+        });
+
+        list.appendChild(button);
+      });
+    }
+
+    function openChapterMenu() {
+      buildChapterMenu();
+      $('#chapterMenuOverlay').classList.add('visible');
+    }
+
+    function closeChapterMenu() {
+      $('#chapterMenuOverlay').classList.remove('visible');
+    }
+
+    function toggleChapterMenu() {
+      const overlay = $('#chapterMenuOverlay');
+      if (!overlay) return;
+
+      if (overlay.classList.contains('visible')) {
+        closeChapterMenu();
+      } else {
+        openChapterMenu();
+      }
+    }
+
+    function jumpToChapter(index) {
+      if (!player.book || !Array.isArray(player.book.pages)) return;
+
+      const maxIndex = player.book.pages.length - 1;
+      index = clamp(index, 0, maxIndex);
+
+      const direction = index > (player.index || 0) ? 1 : -1;
+
+      if (!player.started) {
+        player.index = index;
+        startPlayback();
+
+        if (player.mode === 'global') {
+          const start = getChapterStart(index);
+
+          if (Number.isFinite(start) && audioEl) {
+            setTimeout(() => {
+              try {
+                audioEl.currentTime = start;
+              } catch (error) {
+                // Ignoré.
+              }
+            }, 80);
+          }
+        }
+
+        return;
+      }
+
+      if (player.mode === 'global') {
+        if (audioEl && (audioEl.ended || !audioEl.src)) {
+          player.index = index;
+          restartPlayback();
+
+          const start = getChapterStart(index);
+          if (Number.isFinite(start)) {
+            setTimeout(() => {
+              try {
+                audioEl.currentTime = start;
+              } catch (error) {
+                // Ignoré.
+              }
+            }, 80);
+          }
+
+          return;
+        }
+
+        globalTurnToPage(index, direction, true, true);
+        return;
+      }
+
+      goToPage(index, direction);
+    }
+
+    function getPointersArray() {
+      return [...pointers.values()];
+    }
+
+    function getDistance() {
+      const pts = getPointersArray();
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+
+    function getCenter() {
+      const pts = getPointersArray();
+      if (pts.length < 2) return { x: 0, y: 0 };
+      return {
+        x: (pts[0].x + pts[1].x) / 2,
+        y: (pts[0].y + pts[1].y) / 2
+      };
+    }
+
+    function onPointerDown(event) {
+      if (!player.started) return;
+      if (event.target.closest('.hud, .overlay, .chapterMenuOverlay')) return;
+
+      viewport.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+      });
+
+      showHud();
+
+      if (pointers.size === 2) {
+        gesture = {
+          type: 'pinch',
+          startDist: getDistance(),
+          startScale: view.scale,
+          startCenter: getCenter(),
+          startX: view.x,
+          startY: view.y,
+          moved: true
+        };
+      } else if (pointers.size === 1) {
+        gesture = {
+          type: 'single',
+          startX: event.clientX,
+          startY: event.clientY,
+          lastX: event.clientX,
+          lastY: event.clientY,
+          startTime: Date.now(),
+          moved: false
+        };
+      }
+    }
+
+    function onPointerMove(event) {
+      if (!pointers.has(event.pointerId)) return;
+
+      const pointer = pointers.get(event.pointerId);
+      const deltaX = event.clientX - pointer.x;
+      const deltaY = event.clientY - pointer.y;
+
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+
+      if (gesture?.type === 'pinch' && pointers.size >= 2) {
+        const distance = getDistance();
+
+        if (gesture.startDist > 0) {
+          const scale = clamp(gesture.startScale * (distance / gesture.startDist), 1, 4);
+
+          if (scale <= 1.01) {
+            view.scale = 1;
+            view.x = 0;
+            view.y = 0;
+          } else {
+            view.scale = scale;
+            const center = getCenter();
+            view.x = gesture.startX + (center.x - gesture.startCenter.x);
+            view.y = gesture.startY + (center.y - gesture.startCenter.y);
+          }
+
+          applyView(false);
+          gesture.moved = true;
+        }
+      } else if (gesture?.type === 'single' && pointers.size === 1) {
+        if (view.scale > 1) {
+          view.x += deltaX;
+          view.y += deltaY;
+          applyView(false);
+          gesture.moved = true;
+        } else {
+          if (Math.abs(event.clientX - gesture.startX) > 8 || Math.abs(event.clientY - gesture.startY) > 8) {
+            gesture.moved = true;
+          }
+        }
+      }
+    }
+
+    function onPointerUp(event) {
+      if (!pointers.has(event.pointerId)) return;
+
+      const lastPointer = pointers.get(event.pointerId);
+      pointers.delete(event.pointerId);
+
+      if (gesture?.type === 'pinch') {
+        if (pointers.size < 2) {
+          if (view.scale <= 1.03) resetZoom();
+
+          gesture = pointers.size === 1
+            ? {
+                type: 'single',
+                startX: lastPointer.x,
+                startY: lastPointer.y,
+                lastX: lastPointer.x,
+                lastY: lastPointer.y,
+                startTime: Date.now(),
+                moved: true
+              }
+            : null;
+        }
+        return;
+      }
+
+      if (gesture?.type === 'single' && pointers.size === 0) {
+        const deltaX = event.clientX - gesture.startX;
+        const deltaY = event.clientY - gesture.startY;
+        const deltaTime = Date.now() - gesture.startTime;
+
+        if (!gesture.moved) {
+          const now = Date.now();
+
+          if (now - lastTap < 300) {
+            zoomTo(view.scale === 1 ? 2 : 1);
+            lastTap = 0;
+          } else {
+            lastTap = now;
+          }
+        } else if (view.scale === 1 && Math.abs(deltaX) > 60 && Math.abs(deltaY) < 90 && deltaTime < 650) {
+          if (deltaX < 0) {
+            nextPage(false);
+          } else {
+            prevPage();
+          }
+        }
+
+        gesture = null;
+      }
+    }
+
+    function onPlayerActivity(event) {
+      if (!player.started) return;
+      showHud();
+    }
+
+    function bindEvents() {
+      $('#startPlaybackBtn').onclick = startPlayback;
+      $('#playPauseBtn').onclick = togglePlayPause;
+      $('#prevPageBtn').onclick = prevPage;
+      $('#nextPageBtn').onclick = () => nextPage(false);
+      $('#syncTextBtn').onclick = toggleSyncText;
+      $('#zoomResetBtn').onclick = resetZoom;
+      $('#fsBtn').onclick = toggleFullscreen;
+      $('#chapterMenuBtn').onclick = toggleChapterMenu;
+      $('#chapterMenuCloseBtn').onclick = closeChapterMenu;
+      $('#exitBtn').onclick = exitReader;
+      $('#textSettingsBtn').onclick = toggleTextSettings;
+      $('#textSettingsCloseBtn').onclick = closeTextSettings;
+
+      $('#restartBookBtn').onclick = () => {
+        $('#endOverlay').classList.add('hidden');
+        restartPlayback();
+      };
+
+      const textSettingsOverlay = $('#textSettingsOverlay');
+      if (textSettingsOverlay) {
+        textSettingsOverlay.addEventListener('click', (event) => {
+          if (event.target === textSettingsOverlay) {
+            closeTextSettings();
+          }
+        });
+      }
+
+      const chapterMenuOverlay = $('#chapterMenuOverlay');
+      if (chapterMenuOverlay) {
+        chapterMenuOverlay.addEventListener('click', (event) => {
+          if (event.target === chapterMenuOverlay) {
+            closeChapterMenu();
+          }
+        });
+      }
+
+      const textModeSelect = $('#textModeSelect');
+      if (textModeSelect) {
+        textModeSelect.addEventListener('change', (event) => {
+          const settings = getCurrentTextSettings();
+          settings.mode = event.target.value;
+          applyTextSettings(settings);
+        });
+      }
+
+      const textSizeSelect = $('#textSizeSelect');
+      if (textSizeSelect) {
+        textSizeSelect.addEventListener('change', (event) => {
+          const settings = getCurrentTextSettings();
+          settings.size = event.target.value;
+          applyTextSettings(settings);
+        });
+      }
+
+      const syncTextEnabledCheckbox = $('#syncTextEnabledCheckbox');
+      if (syncTextEnabledCheckbox) {
+        syncTextEnabledCheckbox.addEventListener('change', (event) => {
+          const settings = getCurrentTextSettings();
+          settings.enabled = event.target.checked;
+          applyTextSettings(settings);
+        });
+      }
+
+      viewport.addEventListener('wheel', (event) => {
+        if (!player.started) return;
+
+        event.preventDefault();
+
+        zoomBy(event.deltaY < 0 ? 1.12 : 0.89);
+        showHud();
+      }, { passive: false });
+
+      viewport.addEventListener('pointerdown', onPointerDown);
+      viewport.addEventListener('pointermove', onPointerMove);
+      viewport.addEventListener('pointerup', onPointerUp);
+      viewport.addEventListener('pointercancel', onPointerUp);
+
+      $('#playerScreen').addEventListener('pointerdown', onPlayerActivity, { passive: true });
+      $('#playerScreen').addEventListener('pointermove', onPlayerActivity, { passive: true });
+
+      window.addEventListener('resize', () => {
+        applyView(false);
+        forceRefreshSyncText();
+      });
+
+      updatePlayBtn();
+
+      const syncTextButton = $('#syncTextBtn');
+      if (syncTextButton) {
+        syncTextButton.classList.add('active');
+      }
+    }
+
+    function init() {
+      player.chapters = buildChapters(player.book);
+      player.mode = player.chapters.length ? 'global' : 'pages';
+
+      const settings = loadTextSettings();
+      player.syncTextEnabled = !!settings.enabled;
+      player.textMode = settings.mode === 'scroll' ? 'scroll' : 'subtitle';
+      document.body.dataset.textSize = settings.size || 'large';
+
+      $('#playerTitle').textContent = player.book.title || 'Sans titre';
+      $('#startOverlayTitle').textContent = player.book.title || 'Ce livre';
+
+      renderPageImmediate();
+      buildCurrentSyncCues();
+      updateSettingsUI();
+
+      const syncTextButton = $('#syncTextBtn');
+      if (syncTextButton) {
+        syncTextButton.classList.toggle('active', player.syncTextEnabled);
+      }
+
+      forceRefreshSyncText();
+      hideHud();
+
+      bindEvents();
+    }
+
+    init();
+  </script>
+
+<style id="fx2-standalone-style-v296">
+  #fx2Overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 27;
+    pointer-events: none;
+  }
+
+  #fx2Canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>
+
+<script id="fx2-standalone-script-v296">
+  (function () {
+    if (window.__fx2StandaloneV296Loaded) return;
+    window.__fx2StandaloneV296Loaded = true;
+
+    var fx2Anim = {
+      key: '',
+      particles: [],
+      lastTime: 0
+    };
+
+    var BUBBLE_COLORS = [
+      '#bfe8ff',
+      '#ffffff',
+      '#ffe9a8',
+      '#c8ffe4'
+    ];
+
+    function clampNumber(value, min, max) {
+      var parsed = parseFloat(value);
+
+      if (!Number.isFinite(parsed)) {
+        return min;
+      }
+
+      return Math.min(max, Math.max(min, parsed));
+    }
+
+    function hexToRgba(hex, alpha) {
+      try {
+        var value = String(hex || '').replace('#', '').trim();
+
+        if (value.length === 3) {
+          value = value.split('').map(function (char) {
+            return char + char;
+          }).join('');
+        }
+
+        var num = parseInt(value, 16);
+
+        var r = (num >> 16) & 255;
+        var g = (num >> 8) & 255;
+        var b = num & 255;
+
+        return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+      } catch (error) {
+        return 'rgba(255, 255, 255, ' + alpha + ')';
+      }
+    }
+
+    function getPlayer() {
+      return typeof player !== 'undefined' ? player : null;
+    }
+
+    function ensureFx2Overlay() {
+      var playerScreen = document.getElementById('playerScreen');
+      if (!playerScreen) return;
+
+      if (document.getElementById('fx2Overlay')) return;
+
+      var overlay = document.createElement('div');
+      overlay.id = 'fx2Overlay';
+
+      var canvas = document.createElement('canvas');
+      canvas.id = 'fx2Canvas';
+
+      overlay.appendChild(canvas);
+      playerScreen.appendChild(overlay);
+    }
+
+    function resizeCanvas(canvas) {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var width = canvas.clientWidth || 0;
+      var height = canvas.clientHeight || 0;
+
+      var targetWidth = Math.round(width * dpr);
+      var targetHeight = Math.round(height * dpr);
+
+      if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+      }
+
+      var ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      return { width: width, height: height };
+    }
+
+    function getImageContentRect(canvas) {
+      var fullWidth = canvas.clientWidth || 0;
+      var fullHeight = canvas.clientHeight || 0;
+
+      var fallback = {
+        left: 0,
+        top: 0,
+        width: fullWidth,
+        height: fullHeight
+      };
+
+      var img = document.getElementById('pageImage');
+      if (!img || !fullWidth || !fullHeight) {
+        return fallback;
+      }
+
+      var canvasRect = canvas.getBoundingClientRect();
+      var imgRect = img.getBoundingClientRect();
+
+      if (!imgRect.width || !imgRect.height) {
+        return fallback;
+      }
+
+      var naturalWidth = img.naturalWidth || 0;
+      var naturalHeight = img.naturalHeight || 0;
+
+      if (!naturalWidth || !naturalHeight) {
+        return {
+          left: imgRect.left - canvasRect.left,
+          top: imgRect.top - canvasRect.top,
+          width: imgRect.width,
+          height: imgRect.height
+        };
+      }
+
+      var boxRatio = imgRect.width / imgRect.height;
+      var naturalRatio = naturalWidth / naturalHeight;
+
+      var width;
+      var height;
+      var left;
+      var top;
+
+      if (naturalRatio > boxRatio) {
+        width = imgRect.width;
+        height = imgRect.width / naturalRatio;
+        left = 0;
+        top = (imgRect.height - height) / 2;
+      } else {
+        height = imgRect.height;
+        width = imgRect.height * naturalRatio;
+        left = (imgRect.width - width) / 2;
+        top = 0;
+      }
+
+      return {
+        left: imgRect.left - canvasRect.left + left,
+        top: imgRect.top - canvasRect.top + top,
+        width: width,
+        height: height
+      };
+    }
+
+    function drawStarShape(ctx, x, y, radius, color, alpha, rotation) {
+      if (radius <= 0) return;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation || 0);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+
+      ctx.beginPath();
+
+      for (var i = 0; i < 5; i++) {
+        var outerAngle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+        var innerAngle = outerAngle + Math.PI / 5;
+
+        ctx.lineTo(Math.cos(outerAngle) * radius, Math.sin(outerAngle) * radius);
+        ctx.lineTo(Math.cos(innerAngle) * radius * 0.45, Math.sin(innerAngle) * radius * 0.45);
+      }
+
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function randomShootPath(p) {
+      var angle = Math.random() * Math.PI * 2;
+      var radius = Math.sqrt(Math.random()) * (p.zr || 0.2);
+
+      p.nx = clampNumber((p.cx || 0.5) + Math.cos(angle) * radius, -0.1, 1.1);
+      p.ny = clampNumber((p.cy || 0.2) + Math.sin(angle) * radius, -0.1, 1.1);
+
+      p.dx = (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.25);
+      p.dy = 0.08 + Math.random() * 0.22;
+      p.len = 0.10 + Math.random() * 0.18;
+    }
+
+    function resetShootParticle(p) {
+      randomShootPath(p);
+      p.progress = -Math.random() * Math.max(0.2, p.delay || 1);
+    }
+
+    function buildParticles(effects, rect) {
+      fx2Anim.particles = [];
+
+      if (!rect || !rect.width || !rect.height) return;
+
+      var areaFactor = clampNumber((rect.width * rect.height) / (800 * 600), 0.35, 3);
+
+      for (var i = 0; i < effects.length; i++) {
+        var effect = effects[i];
+
+        if (!effect || effect.enabled === false) continue;
+
+        if (effect.type === 'stars') {
+          var starCount = Math.round(clampNumber(effect.count, 4, 220) * clampNumber(areaFactor, 0.6, 2.2));
+          var starSpeed = clampNumber(effect.speed, 0.2, 3);
+          var starSize = clampNumber(effect.size, 0.2, 4);
+          var starOpacity = clampNumber(effect.opacity, 0.1, 1);
+          var starColor = effect.color || '#fff7d6';
+
+          for (var s = 0; s < starCount; s++) {
+            fx2Anim.particles.push({
+              kind: 'star',
+              nx: Math.random(),
+              ny: Math.random(),
+              r: (1.6 + Math.random() * 3.8) * starSize,
+              speed: starSpeed,
+              phase: Math.random() * Math.PI * 2,
+              rot: Math.random() * Math.PI * 2,
+              color: starColor,
+              opacity: starOpacity
+            });
+          }
+        }
+
+        if (effect.type === 'dust') {
+          var dustDensity = clampNumber(effect.density, 0, 1);
+          var dustSpeed = clampNumber(effect.speed, 0.2, 3);
+          var dustSize = clampNumber(effect.size, 0.2, 4);
+          var dustOpacity = clampNumber(effect.opacity, 0.1, 1);
+          var dustColor = effect.color || '#ffd740';
+
+          var dustCount = Math.round(dustDensity * 240 * areaFactor);
+
+          for (var d = 0; d < dustCount; d++) {
+            fx2Anim.particles.push({
+              kind: 'dust',
+              nx: Math.random(),
+              ny: Math.random(),
+              r: (0.9 + Math.random() * 2.6) * dustSize,
+              speed: dustSpeed,
+              drift: 0.3 + Math.random() * 1.4,
+              phase: Math.random() * Math.PI * 2,
+              color: dustColor,
+              opacity: dustOpacity
+            });
+          }
+        }
+
+        if (effect.type === 'bubbles') {
+          var bubbleDensity = clampNumber(effect.density, 0, 1);
+          var bubbleSpeed = clampNumber(effect.speed, 0.2, 3);
+          var bubbleSize = clampNumber(effect.size, 0.2, 4);
+          var bubbleOpacity = clampNumber(effect.opacity, 0.1, 1);
+
+          var bubbleCount = Math.round(bubbleDensity * 130 * areaFactor);
+
+          for (var b = 0; b < bubbleCount; b++) {
+            fx2Anim.particles.push({
+              kind: 'bubble',
+              nx: Math.random(),
+              ny: Math.random(),
+              r: (2.2 + Math.random() * 6) * bubbleSize,
+              speed: bubbleSpeed,
+              phase: Math.random() * Math.PI * 2,
+              color: BUBBLE_COLORS[b % BUBBLE_COLORS.length],
+              opacity: bubbleOpacity
+            });
+          }
+        }
+
+        if (effect.type === 'shooting') {
+          var frequency = clampNumber(effect.frequency != null ? effect.frequency : 1, 0.1, 5);
+          var shootSpeed = clampNumber(effect.speed, 0.2, 3);
+          var shootSize = clampNumber(effect.size, 0.2, 3);
+          var shootOpacity = clampNumber(effect.opacity, 0.1, 1);
+          var shootColor = effect.color || '#fff7d6';
+
+          var shootCount = Math.max(1, Math.round(frequency * 2 * clampNumber(areaFactor, 0.5, 1.8)));
+
+          for (var h = 0; h < shootCount; h++) {
+            var p = {
+              kind: 'shoot',
+              progress: 0,
+              delay: Math.max(0.15, 2.2 / frequency),
+              speed: (0.55 + Math.random() * 0.75) * shootSpeed,
+              size: shootSize,
+              opacity: shootOpacity,
+              color: shootColor,
+              cx: clampNumber(effect.x, 0, 100) / 100,
+              cy: clampNumber(effect.y, 0, 100) / 100,
+              zr: clampNumber(effect.zone, 1, 100) / 100
+            };
+
+            randomShootPath(p);
+            p.progress = -Math.random() * p.delay;
+
+            fx2Anim.particles.push(p);
+          }
+        }
+      }
+
+      if (fx2Anim.particles.length > 750) {
+        fx2Anim.particles.length = 750;
+      }
+    }
+
+    function drawCandle(ctx, effect, time, rect, scale) {
+      var x = rect.left + (clampNumber(effect.x, 0, 100) / 100) * rect.width;
+      var y = rect.top + (clampNumber(effect.y, 0, 100) / 100) * rect.height;
+
+      var baseRadius = (clampNumber(effect.size, 1, 120) / 100) * Math.min(rect.width, rect.height);
+      var intensity = clampNumber(effect.intensity != null ? effect.intensity : effect.opacity, 0.05, 1);
+      var speed = clampNumber(effect.speed, 0.2, 3);
+
+      if (baseRadius <= 0) return;
+
+      var flicker = 0.82
+        + 0.14 * Math.sin(time * speed * 8)
+        + 0.08 * Math.sin(time * speed * 19)
+        + 0.05 * Math.sin(time * speed * 31);
+
+      var radius = Math.max(1, baseRadius * flicker);
+      var alpha = intensity * clampNumber(flicker, 0.55, 1.15);
+
+      var gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, hexToRgba('#ffdf8e', alpha));
+      gradient.addColorStop(0.35, hexToRgba('#ffb347', alpha * 0.65));
+      gradient.addColorStop(1, hexToRgba('#ffb347', 0));
+
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      var flameHeight = Math.max(3, baseRadius * 0.22 * scale);
+      var flameWidth = flameHeight * 0.55;
+
+      ctx.globalAlpha = Math.min(1, alpha * 1.2);
+      ctx.fillStyle = '#ff9f1c';
+
+      ctx.beginPath();
+      if (typeof ctx.ellipse === 'function') {
+        ctx.ellipse(x, y, flameWidth, flameHeight, 0, 0, Math.PI * 2);
+      } else {
+        ctx.arc(x, y, flameWidth, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      if (typeof ctx.ellipse === 'function') {
+        ctx.ellipse(x, y - flameHeight * 0.15, flameWidth * 0.55, flameHeight * 0.6, 0, 0, Math.PI * 2);
+      } else {
+        ctx.arc(x, y - flameHeight * 0.15, flameWidth * 0.55, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    function drawFrame(timestamp) {
+      requestAnimationFrame(drawFrame);
+
+      var canvas = document.getElementById('fx2Canvas');
+      if (!canvas) return;
+
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      var size = resizeCanvas(canvas);
+      var currentPlayer = getPlayer();
+
+      var endOverlay = document.getElementById('endOverlay');
+      var endVisible = endOverlay && !endOverlay.classList.contains('hidden');
+
+      var effects = [];
+
+      if (
+        currentPlayer
+        && currentPlayer.started
+        && !endVisible
+        && currentPlayer.book
+        && Array.isArray(currentPlayer.book.pages)
+        && currentPlayer.book.pages[currentPlayer.index]
+      ) {
+        var pageFx2 = currentPlayer.book.pages[currentPlayer.index].fx2;
+
+        if (Array.isArray(pageFx2)) {
+          effects = pageFx2.filter(function (effect) {
+            return effect && effect.enabled !== false;
+          });
+        }
+      }
+
+      var rect = getImageContentRect(canvas);
+
+      if (!effects.length) {
+        if (fx2Anim.key !== '') {
+          fx2Anim.key = '';
+          fx2Anim.particles = [];
+          fx2Anim.lastTime = 0;
+        }
+
+        ctx.clearRect(0, 0, size.width, size.height);
+        return;
+      }
+
+      var key = currentPlayer.index + '|' + JSON.stringify(effects) + '|' + Math.round(rect.width) + 'x' + Math.round(rect.height);
+
+      if (key !== fx2Anim.key) {
+        fx2Anim.key = key;
+        buildParticles(effects, rect);
+      }
+
+      var dt = fx2Anim.lastTime
+        ? Math.min((timestamp - fx2Anim.lastTime) / 1000, 0.05)
+        : 0.016;
+
+      fx2Anim.lastTime = timestamp;
+
+      ctx.clearRect(0, 0, size.width, size.height);
+
+      if (!rect.width || !rect.height) return;
+
+      var time = timestamp / 1000;
+      var scale = clampNumber(Math.min(rect.width, rect.height) / 600, 0.5, 3);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (var i = 0; i < effects.length; i++) {
+        if (effects[i].type === 'candle') {
+          drawCandle(ctx, effects[i], time, rect, scale);
+        }
+      }
+
+      ctx.restore();
+
+      var marginY = 24 / rect.height;
+      var marginX = 24 / rect.width;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (var j = 0; j < fx2Anim.particles.length; j++) {
+        var particle = fx2Anim.particles[j];
+
+        if (particle.kind === 'star') {
+          var starTwinkle = (Math.sin(time * 2 * particle.speed + particle.phase) + 1) / 2;
+          var starAlpha = particle.opacity * (0.3 + starTwinkle * 0.7);
+          var starRotation = particle.rot + time * 0.15 * particle.speed;
+
+          var starX = rect.left + particle.nx * rect.width;
+          var starY = rect.top + particle.ny * rect.height;
+          var starRadius = Math.max(0.6, particle.r * scale * 0.7);
+
+          drawStarShape(ctx, starX, starY, starRadius, particle.color, starAlpha, starRotation);
+        }
+
+        if (particle.kind === 'dust') {
+          var dustTwinkle = (Math.sin(time * 3 * particle.speed + particle.phase) + 1) / 2;
+          var dustAlpha = particle.opacity * (0.4 + dustTwinkle * 0.6);
+
+          var dustDy = (12 + particle.r * 9 * scale) * particle.speed * dt;
+          particle.ny += dustDy / rect.height;
+
+          particle.nx += Math.sin(time * particle.drift + particle.phase) * 12 * dt / rect.width;
+
+          if (particle.ny > 1 + marginY) {
+            particle.ny = -marginY;
+            particle.nx = Math.random();
+          }
+
+          if (particle.nx < -marginX) particle.nx = 1 + marginX;
+          if (particle.nx > 1 + marginX) particle.nx = -marginX;
+
+          var dustX = rect.left + particle.nx * rect.width;
+          var dustY = rect.top + particle.ny * rect.height;
+          var dustRadius = Math.max(0.4, particle.r * scale * 0.7);
+
+          ctx.globalAlpha = dustAlpha;
+          ctx.fillStyle = particle.color;
+          ctx.beginPath();
+          ctx.arc(dustX, dustY, dustRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (particle.kind === 'bubble') {
+          var bubbleAlpha = particle.opacity * (0.5 + 0.5 * Math.sin(time * 1.7 * particle.speed + particle.phase));
+
+          particle.ny -= (6 + particle.r * 2.2 * scale) * particle.speed * dt / rect.height;
+          particle.nx += Math.sin(time * 0.9 * particle.speed + particle.phase) * 10 * dt / rect.width;
+
+          if (particle.ny < -marginY) {
+            particle.ny = 1 + marginY;
+            particle.nx = Math.random();
+          }
+
+          if (particle.nx < -marginX) particle.nx = 1 + marginX;
+          if (particle.nx > 1 + marginX) particle.nx = -marginX;
+
+          var bubbleX = rect.left + particle.nx * rect.width;
+          var bubbleY = rect.top + particle.ny * rect.height;
+          var bubbleRadius = Math.max(1, particle.r * scale * 0.85);
+
+          var bubbleGradient = ctx.createRadialGradient(bubbleX, bubbleY, bubbleRadius * 0.15, bubbleX, bubbleY, bubbleRadius);
+          bubbleGradient.addColorStop(0, hexToRgba(particle.color, bubbleAlpha * 0.28));
+          bubbleGradient.addColorStop(0.72, hexToRgba(particle.color, bubbleAlpha * 0.14));
+          bubbleGradient.addColorStop(1, hexToRgba(particle.color, 0));
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = bubbleGradient;
+          ctx.beginPath();
+          ctx.arc(bubbleX, bubbleY, bubbleRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.globalAlpha = bubbleAlpha * 0.4;
+          ctx.strokeStyle = particle.color;
+          ctx.lineWidth = Math.max(0.5, scale * 0.5);
+          ctx.beginPath();
+          ctx.arc(bubbleX, bubbleY, bubbleRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (particle.kind === 'shoot') {
+          particle.progress += dt * particle.speed;
+
+          if (particle.progress > 1 + particle.delay) {
+            resetShootParticle(particle);
+          }
+
+          if (particle.progress < 0 || particle.progress > 1) continue;
+
+          var headX = rect.left + (particle.nx + particle.dx * particle.progress) * rect.width;
+          var headY = rect.top + (particle.ny + particle.dy * particle.progress) * rect.height;
+
+          var tailProgress = Math.max(0, particle.progress - particle.len);
+          var tailX = rect.left + (particle.nx + particle.dx * tailProgress) * rect.width;
+          var tailY = rect.top + (particle.ny + particle.dy * tailProgress) * rect.height;
+
+          var shootFade = 1;
+
+          if (particle.progress < 0.12) {
+            shootFade = particle.progress / 0.12;
+          } else if (particle.progress > 0.82) {
+            shootFade = Math.max(0, (1 - particle.progress) / 0.18);
+          }
+
+          var shootAlpha = particle.opacity * shootFade;
+          var lineWidth = Math.max(0.6, particle.size * scale * 1.4);
+
+          var shootGradient = ctx.createLinearGradient(tailX, tailY, headX, headY);
+          shootGradient.addColorStop(0, hexToRgba(particle.color, 0));
+          shootGradient.addColorStop(1, hexToRgba(particle.color, shootAlpha));
+
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = shootGradient;
+          ctx.lineWidth = lineWidth;
+          ctx.lineCap = 'round';
+
+          ctx.beginPath();
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(headX, headY);
+          ctx.stroke();
+
+          ctx.globalAlpha = shootAlpha;
+          ctx.fillStyle = particle.color;
+          ctx.beginPath();
+          ctx.arc(headX, headY, Math.max(0.8, particle.size * scale * 1.3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    function start() {
+      ensureFx2Overlay();
+      requestAnimationFrame(drawFrame);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  })();
+</script>
+
+
+<style id="text-space-fix-style-v295">
+  .syncTextOverlay {
+    width: 100%;
+    max-width: none;
+    padding: 0 14px;
+    min-width: 0;
+  }
+
+  .syncTextBox {
+    min-width: 0;
+    max-width: min(92vw, 900px);
+    white-space: pre-line !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+  }
+
+  .syncScrollOverlay {
+    min-width: 0;
+  }
+
+  .syncScrollItem {
+    min-width: 0;
+    white-space: pre-line !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+  }
+</style>
+
+<script id="text-space-fix-script-v295">
+  (function () {
+    if (window.__flipbookTextSpaceFixStandaloneV295Loaded) return;
+    window.__flipbookTextSpaceFixStandaloneV295Loaded = true;
+
+    function normalizeSpaces(text) {
+      if (typeof text !== 'string') return text;
+
+      var result = text;
+
+      var spaceCodes = [
+        160,
+        5760,
+        8192,
+        8193,
+        8194,
+        8195,
+        8196,
+        8197,
+        8198,
+        8199,
+        8200,
+        8201,
+        8202,
+        8239,
+        8287,
+        12288
+      ];
+
+      for (var i = 0; i < spaceCodes.length; i++) {
+        result = result.split(String.fromCharCode(spaceCodes[i])).join(' ');
+      }
+
+      var removeCodes = [
+        8203,
+        8204,
+        8205,
+        8288,
+        65279
+      ];
+
+      for (var j = 0; j < removeCodes.length; j++) {
+        result = result.split(String.fromCharCode(removeCodes[j])).join('');
+      }
+
+      result = result.split(String.fromCharCode(8232)).join('
+');
+      result = result.split(String.fromCharCode(8233)).join('
+');
+      result = result.split(String.fromCharCode(8209)).join('-');
+      result = result.replace(/&nbsp;/gi, ' ');
+
+      return result;
+    }
+
+    function normalizeCue(cue) {
+      if (cue && typeof cue.text === 'string') {
+        cue.text = normalizeSpaces(cue.text);
+      }
+    }
+
+    function normalizeCueArray(cues) {
+      if (Object.prototype.toString.call(cues) === '[object Array]') {
+        for (var i = 0; i < cues.length; i++) {
+          normalizeCue(cues[i]);
+        }
+      }
+    }
+
+    function normalizeBook(book) {
+      if (!book) return;
+
+      if (Object.prototype.toString.call(book.textCues) === '[object Array]') {
+        normalizeCueArray(book.textCues);
+      }
+
+      if (Object.prototype.toString.call(book.pages) === '[object Array]') {
+        for (var i = 0; i < book.pages.length; i++) {
+          var page = book.pages[i];
+
+          if (page && Object.prototype.toString.call(page.textCues) === '[object Array]') {
+            normalizeCueArray(page.textCues);
+          }
+        }
+      }
+    }
+
+    function start() {
+      var currentPlayer = typeof player !== 'undefined' ? player : null;
+
+      if (currentPlayer && currentPlayer.book) {
+        normalizeBook(currentPlayer.book);
+
+        try {
+          if (typeof buildCurrentSyncCues === 'function') {
+            buildCurrentSyncCues();
+          }
+        } catch (error) {
+          // Ignoré.
+        }
+
+        try {
+          if (typeof updateSyncText === 'function') {
+            var audio = typeof audioEl !== 'undefined'
+              ? audioEl
+              : document.getElementById('audioPlayer');
+
+            updateSyncText(audio ? (audio.currentTime || 0) : 0);
+          }
+        } catch (error) {
+          // Ignoré.
+        }
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  })();
+</script>
+
+
+<style id="fx-standalone-style">
+  #fxOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 26;
+    pointer-events: none;
+  }
+
+  #fxCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>
+
+<script id="fx-standalone-script">
+  (function () {
+    if (window.__fxStandaloneLoaded) return;
+    window.__fxStandaloneLoaded = true;
+
+    var fxAnim = {
+      key: '',
+      particles: [],
+      lastTime: 0
+    };
+
+    var SPARKLE_COLORS = [
+      '#ff5252',
+      '#ffd740',
+      '#69f0ae',
+      '#40c4ff',
+      '#e040fb',
+      '#ffffff'
+    ];
+
+    function clampNumber(value, min, max) {
+      var parsed = parseFloat(value);
+
+      if (!Number.isFinite(parsed)) {
+        return min;
+      }
+
+      return Math.min(max, Math.max(min, parsed));
+    }
+
+    function hexToRgba(hex, alpha) {
+      try {
+        var value = String(hex || '').replace('#', '').trim();
+
+        if (value.length === 3) {
+          value = value
+            .split('')
+            .map(function (char) {
+              return char + char;
+            })
+            .join('');
+        }
+
+        var num = parseInt(value, 16);
+
+        var r = (num >> 16) & 255;
+        var g = (num >> 8) & 255;
+        var b = num & 255;
+
+        return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+      } catch (error) {
+        return 'rgba(255, 255, 255, ' + alpha + ')';
+      }
+    }
+
+    function getPlayer() {
+      return typeof player !== 'undefined' ? player : null;
+    }
+
+    function ensureFxOverlay() {
+      var playerScreen = document.getElementById('playerScreen');
+      if (!playerScreen) return;
+
+      if (document.getElementById('fxOverlay')) return;
+
+      var overlay = document.createElement('div');
+      overlay.id = 'fxOverlay';
+
+      var canvas = document.createElement('canvas');
+      canvas.id = 'fxCanvas';
+
+      overlay.appendChild(canvas);
+      playerScreen.appendChild(overlay);
+    }
+
+    function resizeCanvas(canvas) {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var width = canvas.clientWidth || 0;
+      var height = canvas.clientHeight || 0;
+
+      var targetWidth = Math.round(width * dpr);
+      var targetHeight = Math.round(height * dpr);
+
+      if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+      }
+
+      var ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      return { width: width, height: height };
+    }
+
+    function getImageContentRect(canvas) {
+      var fullWidth = canvas.clientWidth || 0;
+      var fullHeight = canvas.clientHeight || 0;
+
+      var fallback = {
+        left: 0,
+        top: 0,
+        width: fullWidth,
+        height: fullHeight
+      };
+
+      var img = document.getElementById('pageImage');
+      if (!img || !fullWidth || !fullHeight) {
+        return fallback;
+      }
+
+      var canvasRect = canvas.getBoundingClientRect();
+      var imgRect = img.getBoundingClientRect();
+
+      if (!imgRect.width || !imgRect.height) {
+        return fallback;
+      }
+
+      var naturalWidth = img.naturalWidth || 0;
+      var naturalHeight = img.naturalHeight || 0;
+
+      if (!naturalWidth || !naturalHeight) {
+        return {
+          left: imgRect.left - canvasRect.left,
+          top: imgRect.top - canvasRect.top,
+          width: imgRect.width,
+          height: imgRect.height
+        };
+      }
+
+      var boxRatio = imgRect.width / imgRect.height;
+      var naturalRatio = naturalWidth / naturalHeight;
+
+      var width;
+      var height;
+      var left;
+      var top;
+
+      if (naturalRatio > boxRatio) {
+        width = imgRect.width;
+        height = imgRect.width / naturalRatio;
+        left = 0;
+        top = (imgRect.height - height) / 2;
+      } else {
+        height = imgRect.height;
+        width = imgRect.height * naturalRatio;
+        left = (imgRect.width - width) / 2;
+        top = 0;
+      }
+
+      return {
+        left: imgRect.left - canvasRect.left + left,
+        top: imgRect.top - canvasRect.top + top,
+        width: width,
+        height: height
+      };
+    }
+
+    function initParticles(effects, rect) {
+      fxAnim.particles = [];
+
+      if (!rect || !rect.width || !rect.height) return;
+
+      var areaFactor = clampNumber((rect.width * rect.height) / (800 * 600), 0.35, 2.2);
+
+      for (var i = 0; i < effects.length; i++) {
+        var effect = effects[i];
+
+        if (effect.type === 'snow') {
+          var density = clampNumber(effect.density, 0, 1);
+          var speed = clampNumber(effect.speed, 0.2, 3);
+          var size = clampNumber(effect.size, 0.2, 3);
+          var opacity = clampNumber(effect.opacity, 0.1, 1);
+
+          var snowCount = Math.round(density * 130 * areaFactor);
+
+          for (var s = 0; s < snowCount; s++) {
+            fxAnim.particles.push({
+              kind: 'snow',
+              nx: Math.random(),
+              ny: Math.random(),
+              r: (1 + Math.random() * 2.2) * size,
+              speed: speed,
+              drift: 0.4 + Math.random() * 1.4,
+              phase: Math.random() * Math.PI * 2,
+              opacity: opacity
+            });
+          }
+        }
+
+        if (effect.type === 'sparkles') {
+          var baseCount = Math.round(clampNumber(effect.count, 4, 120));
+          var sparkleCount = Math.round(baseCount * clampNumber(areaFactor, 0.6, 1.6));
+          var sparkleSpeed = clampNumber(effect.speed, 0.2, 3);
+          var sparkleSize = clampNumber(effect.size, 0.2, 3);
+          var sparkleOpacity = clampNumber(effect.opacity, 0.1, 1);
+
+          for (var p = 0; p < sparkleCount; p++) {
+            fxAnim.particles.push({
+              kind: 'sparkle',
+              nx: Math.random(),
+              ny: Math.random(),
+              r: (0.8 + Math.random() * 2.4) * sparkleSize,
+              speed: sparkleSpeed,
+              phase: Math.random() * Math.PI * 2,
+              color: SPARKLE_COLORS[p % SPARKLE_COLORS.length],
+              opacity: sparkleOpacity
+            });
+          }
+        }
+      }
+
+      if (fxAnim.particles.length > 550) {
+        fxAnim.particles.length = 550;
+      }
+    }
+
+    function drawHalo(ctx, effect, time, rect) {
+      var x = rect.left + (clampNumber(effect.x, 0, 100) / 100) * rect.width;
+      var y = rect.top + (clampNumber(effect.y, 0, 100) / 100) * rect.height;
+
+      var radius = (clampNumber(effect.radius, 1, 100) / 100) * Math.min(rect.width, rect.height);
+      var opacity = clampNumber(effect.opacity, 0.05, 1);
+
+      if (radius <= 0) return;
+
+      var speed = clampNumber(effect.speed, 0.1, 5);
+
+      if (effect.pulse) {
+        var oscillation = (Math.sin(time * speed * 2) + 1) / 2;
+        radius *= 0.88 + oscillation * 0.24;
+        opacity *= 0.7 + oscillation * 0.4;
+      }
+
+      var gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, hexToRgba(effect.color || '#ffffff', opacity));
+      gradient.addColorStop(1, hexToRgba(effect.color || '#ffffff', 0));
+
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawFrame(timestamp) {
+      requestAnimationFrame(drawFrame);
+
+      var canvas = document.getElementById('fxCanvas');
+      if (!canvas) return;
+
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      var size = resizeCanvas(canvas);
+      var currentPlayer = getPlayer();
+
+      var endOverlay = document.getElementById('endOverlay');
+      var endVisible = endOverlay && !endOverlay.classList.contains('hidden');
+
+      var effects = [];
+
+      if (
+        currentPlayer
+        && currentPlayer.started
+        && !endVisible
+        && currentPlayer.book
+        && Array.isArray(currentPlayer.book.pages)
+        && currentPlayer.book.pages[currentPlayer.index]
+      ) {
+        var pageEffects = currentPlayer.book.pages[currentPlayer.index].effects;
+
+        if (Array.isArray(pageEffects)) {
+          effects = pageEffects.filter(function (effect) {
+            return effect && effect.enabled !== false;
+          });
+        }
+      }
+
+      var rect = getImageContentRect(canvas);
+
+      if (!effects.length) {
+        if (fxAnim.key !== '') {
+          fxAnim.key = '';
+          fxAnim.particles = [];
+          fxAnim.lastTime = 0;
+        }
+
+        ctx.clearRect(0, 0, size.width, size.height);
+        return;
+      }
+
+      var key = currentPlayer.index + '|' + JSON.stringify(effects) + '|' + Math.round(rect.width) + 'x' + Math.round(rect.height);
+
+      if (key !== fxAnim.key) {
+        fxAnim.key = key;
+        initParticles(effects, rect);
+      }
+
+      var dt = fxAnim.lastTime
+        ? Math.min((timestamp - fxAnim.lastTime) / 1000, 0.05)
+        : 0.016;
+
+      fxAnim.lastTime = timestamp;
+
+      ctx.clearRect(0, 0, size.width, size.height);
+
+      if (!rect.width || !rect.height) return;
+
+      var time = timestamp / 1000;
+      var scale = clampNumber(Math.min(rect.width, rect.height) / 600, 0.5, 2.5);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (var i = 0; i < effects.length; i++) {
+        if (effects[i].type === 'halo') {
+          drawHalo(ctx, effects[i], time, rect);
+        }
+      }
+
+      for (var j = 0; j < fxAnim.particles.length; j++) {
+        var particle = fxAnim.particles[j];
+
+        if (particle.kind !== 'sparkle') continue;
+
+        var twinkle = (Math.sin(time * 2 * particle.speed + particle.phase) + 1) / 2;
+        var alpha = particle.opacity * (0.25 + twinkle * 0.75);
+
+        var sparkleDy = (4 + particle.r * 2 * scale) * particle.speed * dt;
+        particle.ny -= sparkleDy / rect.height;
+
+        particle.nx += Math.sin(time * particle.speed + particle.phase) * 4 * dt / rect.width;
+
+        var marginY = 20 / rect.height;
+        var marginX = 20 / rect.width;
+
+        if (particle.ny < -marginY) {
+          particle.ny = 1 + marginY;
+          particle.nx = Math.random();
+        }
+
+        if (particle.nx < -marginX) particle.nx = 1 + marginX;
+        if (particle.nx > 1 + marginX) particle.nx = -marginX;
+
+        var sparkleX = rect.left + particle.nx * rect.width;
+        var sparkleY = rect.top + particle.ny * rect.height;
+        var sparkleR = Math.max(0.3, particle.r * scale);
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = particle.color;
+        ctx.beginPath();
+        ctx.arc(sparkleX, sparkleY, sparkleR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      for (var k = 0; k < fxAnim.particles.length; k++) {
+        var snowParticle = fxAnim.particles[k];
+
+        if (snowParticle.kind !== 'snow') continue;
+
+        var snowDy = (28 + snowParticle.r * 18 * scale) * snowParticle.speed * dt;
+        snowParticle.ny += snowDy / rect.height;
+
+        snowParticle.nx += Math.sin(time * snowParticle.drift + snowParticle.phase) * 14 * dt / rect.width;
+
+        var snowMarginY = 20 / rect.height;
+        var snowMarginX = 20 / rect.width;
+
+        if (snowParticle.ny > 1 + snowMarginY) {
+          snowParticle.ny = -snowMarginY;
+          snowParticle.nx = Math.random();
+        }
+
+        if (snowParticle.nx < -snowMarginX) snowParticle.nx = 1 + snowMarginX;
+        if (snowParticle.nx > 1 + snowMarginX) snowParticle.nx = -snowMarginX;
+
+        var snowX = rect.left + snowParticle.nx * rect.width;
+        var snowY = rect.top + snowParticle.ny * rect.height;
+        var snowR = Math.max(0.4, snowParticle.r * scale);
+
+        ctx.globalAlpha = snowParticle.opacity;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(snowX, snowY, snowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+    }
+
+    function start() {
+      ensureFxOverlay();
+      requestAnimationFrame(drawFrame);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  })();
+</script>
+
+</body>
+</html>
